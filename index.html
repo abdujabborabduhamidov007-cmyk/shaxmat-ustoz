@@ -267,7 +267,7 @@ $('cpall').onclick=e=>copy(games().slice(0,20).map(x=>x.pgn).join('\n\n'),e.curr
 function net(){const on=navigator.onLine;$('net').textContent=on?'online':'offline';$('net').classList.toggle('on',on);$('online').style.display=on?'':'none'}
 addEventListener('online',net);addEventListener('offline',net);net();
 if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)$('inst').style.display='none';
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl&&!g.history().length){rl=true;location.reload()}else if(had&&!rl){rl=true;coach('Yangi versiya tayyor. Ilovani yopib, qayta oching.')}})}
 
 draw();listGames();stat();eng();
 function opN(){return mode==='net'?'Do\u2018st':'Stockfish '+$('lvl').value}

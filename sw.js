@@ -1,5 +1,5 @@
 // Shaxmat ustoz — offline kesh
-const V = 'shaxmat-v2';
+const V = 'shaxmat-v3';
 const FILES = [
   './', 'index.html', 'chess.js', 'peerjs.min.js', 'manifest.webmanifest',
   'stockfish-18-lite-single.js', 'stockfish-18-lite-single.wasm',
@@ -7,17 +7,32 @@ const FILES = [
   'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png'
 ];
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  // brauzer keshini chetlab, har doim eng yangi fayllarni olamiz
+  e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'})))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
-// Avval keshdan (tez + offline), fonda yangilash
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  // Sahifaning o'zi: internet bo'lsa yangisi, bo'lmasa keshdagisi
+  if (e.request.mode === 'navigate') {
+    e.respondWith((async () => {
+      const c = await caches.open(V);
+      try {
+        const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 3000);
+        const r = await fetch(e.request, {cache: 'no-cache', signal: ctl.signal});
+        clearTimeout(t);
+        if (r.ok) { c.put('index.html', r.clone()); return r; }
+      } catch (err) {}
+      return (await c.match('index.html')) || (await c.match('./')) || Response.error();
+    })());
+    return;
+  }
+  // Qolgan fayllar: avval keshdan (tez), fonda yangilash
   e.respondWith(caches.open(V).then(async c => {
     const hit = await c.match(e.request, {ignoreSearch: true});
-    const net = fetch(e.request).then(r => { if (r.ok && new URL(e.request.url).origin === location.origin) c.put(e.request, r.clone()); return r; }).catch(() => null);
-    return hit || (await net) || (e.request.mode === 'navigate' ? c.match('index.html') : Response.error());
+    const net = fetch(e.request).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; }).catch(() => null);
+    return hit || (await net) || Response.error();
   }));
 });
