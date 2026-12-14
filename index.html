@@ -284,7 +284,7 @@ function openRoom(id,r){closeRoom();room=id;role=r;const c=sbc();if(!c){nst('Onl
  ch.on('broadcast',{event:'m'},m=>onData(m&&m.payload));
  ch.subscribe(stt=>{
   if(stt==='SUBSCRIBED'){if(role==='guest'){send({t:'hello'});clearInterval(helloT);let n=0;helloT=setInterval(()=>{if(linked){clearInterval(helloT);return}n++;send({t:'hello'});if(n===8)nst('Do‘stingiz topilmadi. U ilovani ochiq tutib turganini tekshiring.')},2500)}
-   else{const link=location.origin+location.pathname+'#o='+id;$('nlink').textContent=link;$('nshare').hidden=false;$('nshare').dataset.l=link;if(!linked)nst('Havolani do‘stingizga yuboring va u ochishini kuting…');else send({t:'sync',color:opp(me),pgn:g.pgn()})}}
+   else{const link=location.origin+location.pathname+'?o='+id;$('nlink').textContent=link;$('nshare').hidden=false;$('nshare').dataset.l=link;if(!linked)nst('Havolani do‘stingizga yuboring va u ochishini kuting…');else send({t:'sync',color:opp(me),pgn:g.pgn()})}}
   else if(stt==='CHANNEL_ERROR'||stt==='TIMED_OUT')nst('Serverga ulanib bo‘lmadi. Internetni tekshirib, qayta urinib ko‘ring.')})}
 function onData(d){if(!d||typeof d!=='object')return;lastSeen=Date.now();
  if(d.t==='hello'&&role==='host'){const first=!linked;setLinked(true);nst('Ulandi! O‘yin boshlandi.');send({t:'start',color:opp(me),pgn:g.pgn()});if(first){play('notify',.6);coach(me==='w'?'Do‘stingiz ulandi. Siz oqlardasiz — birinchi yuring.':'Do‘stingiz ulandi. Siz qoralardasiz — u birinchi yuradi.')}return}
@@ -307,7 +307,9 @@ $('nres').onclick=()=>{if(!linked||g.game_over()||saved)return;send({t:'resign'}
 $('mode').onchange=()=>{if(busy){$('mode').value=mode;return}if(g.history().length&&!saved)saveGame();closeRoom();mode=$('mode').value;g=new Chess();me=mode==='local'?'w':$('col').value;sel=null;last=null;hintSq=null;saved=false;marks={};modeUI();draw();stat();
  coach(mode==='local'?'Bitta telefonda ikki kishi: navbat bilan yurasiz. Internet kerak emas.':mode==='net'?'"Havola yaratish"ni bosing va havolani do\u2018stingizga yuboring. Ikkalangizda ham internet bo\u2018lishi kerak.':'Stockfish bilan o\u2018yin. Har yurishdan oldin: raqib nima qilmoqchi?');if(mode==='ai'){if(me==='b')engineFirst();else analyzePre()}};
 modeUI();
-const hm=location.hash.match(/^#o=([a-z0-9-]{4,12})$/);if(hm){history.replaceState(null,'',location.pathname);join(hm[1])}
+function linkRoom(){const q=new URLSearchParams(location.search).get('o'),h=(location.hash.match(/^#o=([a-z0-9-]{4,12})$/)||[])[1],id=q||h;if(!id||!/^[a-z0-9-]{4,12}$/.test(id))return false;history.replaceState(null,'',location.pathname);if(g.history().length&&!saved&&mode!=='net')saveGame();join(id);return true}
+addEventListener('hashchange',linkRoom);addEventListener('pageshow',e=>{if(e.persisted)linkRoom()});
+if(linkRoom()){}
 else if(mode==='ai'){if(g.turn()!==me&&!g.game_over())engineFirst();else if(!g.game_over())analyzePre()}
 }
 </script>
