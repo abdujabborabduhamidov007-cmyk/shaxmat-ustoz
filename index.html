@@ -48,6 +48,7 @@ aside{display:grid;gap:14px}
 #coach b{display:block;font-size:18px;margin-bottom:2px}
 #coach .good{color:var(--ok)}#coach .bad{color:var(--bad)}
 #coach.wait{color:var(--mut)}
+#alert{margin-top:10px;padding:10px 12px;border-radius:10px;background:#e0531f1f;color:var(--acc);font-weight:700}
 #moves{display:grid;grid-template-columns:2.5em 1fr 1fr;gap:2px 8px;max-height:220px;overflow:auto;font-variant-numeric:tabular-nums}
 #moves span:nth-child(3n+1){color:var(--mut)}
 #moves .x{color:var(--bad);font-weight:700}
@@ -71,7 +72,8 @@ a{color:var(--acc)}
 <div id="board" role="grid" aria-label="Shaxmat taxtasi"></div>
 <div class="evw"><div class="evb"><i id="evi"></i></div><div class="evt"><span id="evl">Baho: 0.0</span><span id="eng">Stockfish yuklanmoqda…</span></div></div>
 <p class="st" id="st">Sizning yurishingiz</p>
-<div class="bar"><select id="mode" aria-label="Rejim"><option value="ai">Raqib: Stockfish</option><option value="local">Do'st bilan: bitta telefonda</option><option value="net">Do'st bilan: havola orqali (internet)</option></select></div>
+<div class="bar"><select id="mode" aria-label="Rejim"><option value="ai">Raqib: Stockfish</option><option value="local">Do'st bilan: bitta telefonda</option><option value="net">Do'st bilan: havola orqali (internet)</option><option value="puz">Mashq: mot topish</option></select></div>
+<div class="card" id="puzc" hidden style="margin-top:10px"><p id="ptitle" style="margin:0 0 4px;font-weight:700;font-size:17px"></p><p id="pstat" class="small" style="margin:0 0 8px"></p><div class="bar" style="margin-top:0;padding:0"><button class="pri" id="pnext">Keyingi masala</button><button id="psol">Yechimni ko'rsat</button></div></div>
 <div class="card" id="netc" hidden style="margin-top:10px">
 <p id="nst" style="margin:0 0 8px;font-weight:600">Do'stingiz bilan internet orqali o'ynash.</p>
 <p id="nlink" class="small" style="margin:0 0 8px;word-break:break-all"></p>
@@ -92,7 +94,7 @@ a{color:var(--acc)}
 </div>
 </section>
 <aside>
-<div class="card"><h2>Ustoz</h2><div id="coach">Har yurishdan oldin o'zingizdan so'rang: raqib oxirgi yurishi bilan nima qilmoqchi?</div></div>
+<div class="card"><h2>Ustoz</h2><div id="coach">Har yurishdan oldin o'zingizdan so'rang: raqib oxirgi yurishi bilan nima qilmoqchi?</div><div id="alert" hidden></div></div>
 <div class="card"><h2>Yurishlar</h2><div id="moves"></div></div>
 <div class="card"><h2>Partiya tahlili</h2><div id="rev" class="small">Partiya tugagach, 3 ta eng katta xatongizni ko'rsataman.</div><div class="bar"><button id="anl">Hozir tahlil qil</button></div></div>
 <div class="card"><h2>Partiyalarim</h2>
@@ -115,7 +117,7 @@ const $=id=>document.getElementById(id);
 const PN={p:'piyoda',n:'ot',b:'fil',r:'rux',q:'farzin',k:'shoh'},V={p:1,n:3,b:3,r:5,q:9,k:0};
 const LV={600:{skill:0,depth:1},900:{skill:2,depth:3},1200:{skill:5,movetime:250},1500:{elo:1500,movetime:300},1800:{elo:1800,movetime:400},2200:{elo:2200,movetime:500},3000:{skill:20,movetime:800}};
 let mode='ai',g=new Chess(),me='w',sel=null,last=null,hintSq=null,busy=false,saved=false,pre=null,preP=null,marks={};
-try{const s=JSON.parse(localStorage.getItem('cur')||'null');if(s&&s.pgn!==undefined&&s.mode!=='net'){g.load_pgn(s.pgn);me=s.me||'w';mode=s.mode||'ai';$('col').value=me;if(s.lvl)$('lvl').value=s.lvl}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('cur')||'null');if(s&&s.pgn!==undefined&&s.mode!=='net'&&s.mode!=='puz'){g.load_pgn(s.pgn);me=s.me||'w';mode=s.mode||'ai';$('col').value=me;if(s.lvl)$('lvl').value=s.lvl}}catch(e){}
 try{const l=localStorage.getItem('lvl');if(l&&!localStorage.getItem('cur'))$('lvl').value=l}catch(e){}
 
 /* ---------- Stockfish ---------- */
@@ -196,16 +198,17 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 function evalBar(cpMe){const w=me==='w'?cpMe:-cpMe,p=Math.max(3,Math.min(97,50+50*(2/(1+Math.exp(-w/350))-1)));$('evi').style.width=p+'%';$('evl').textContent='Baho: '+fmt(w)+(Math.abs(w)<60?' (teng)':w>0?' (oq yaxshiroq)':' (qora yaxshiroq)')}
 function stat(){let t;const W=c=>c==='w'?'Oqlar':'Qoralar';if(g.in_checkmate())t=mode==='local'?`Mot! ${W(opp(g.turn()))} yutdi.`:g.turn()===me?(mode==='net'?'Mot. Do\u2018stingiz yutdi.':'Mot. Stockfish yutdi.'):'Mot! Siz yutdingiz!';else if(g.in_draw()||g.in_stalemate()||g.in_threefold_repetition())t='Durang.';else t=(mode==='local'?`${W(g.turn())} yuradi`:g.turn()===me?'Sizning yurishingiz':mode==='net'?'Do\u2018stingiz o\u2018ylayapti\u2026':'Raqib o\u2018ylayapti\u2026')+(g.in_check()?' — shoh!':'');
  $('st').textContent=t;persist();if(g.game_over()&&!saved){saved=true;saveGame();if(mode==='ai')review()}}
-function persist(){try{localStorage.setItem('cur',JSON.stringify({pgn:g.pgn(),me,mode,lvl:$('lvl').value}))}catch(e){}}
+function persist(){try{if(mode!=='puz')localStorage.setItem('cur',JSON.stringify({pgn:g.pgn(),me,mode,lvl:$('lvl').value}))}catch(e){}}
 
 /* ---------- o'yin oqimi ---------- */
-function analyzePre(){if(mode!=='ai'){preP=null;return Promise.resolve(null)}const fen=g.fen();pre=null;preP=search(fen,{depth:11}).then(r=>{const m=uci2(new Chess(fen),r.best);pre={fen,cp:cpFor(r,fen,me),best:r.best,san:m&&m.san,mv:m};evalBar(pre.cp);return pre});return preP}
+function analyzePre(){if(mode!=='ai'){preP=null;return Promise.resolve(null)}const fen=g.fen();pre=null;preP=search(fen,{depth:11}).then(r=>{const m=uci2(new Chess(fen),r.best);pre={fen,cp:cpFor(r,fen,me),best:r.best,san:m&&m.san,mv:m};evalBar(pre.cp);if(mode==='ai'&&g.fen()===fen&&pre.cp>=9990){const n=10000-pre.cp;$('alert').textContent=`Diqqat: bu yerda ${n} yurishda MOT bor! Barcha shoh berishlarni tekshiring.`;$('alert').hidden=false}return pre});return preP}
 $('board').addEventListener('click',e=>{aud();const el=e.target.closest('.sq');const side=mode==='local'?g.turn():me;if(!el||busy||g.game_over()||g.turn()!==side||(mode==='net'&&!linked))return;const s=el.dataset.s,p=g.get(s);
  if(sel){const mv=g.moves({square:sel,verbose:true}).find(m=>m.to===s);if(mv){userMove(mv);return}}
  sel=p&&p.color===side?s:null;draw()});
 async function userMove(mv){
+ if(mode==='puz'){puzMove(mv);return}
  if(mode!=='ai'){const r=g.move({from:mv.from,to:mv.to,promotion:'q'});if(!r)return;last=r;sel=null;hintSq=null;draw();anim(r);sfx(r);if(mode==='net')send({t:'mv',san:r.san,pgn:g.pgn(),n:g.history().length});stat();return}
- busy=true;const fenB=g.fen(),ply=g.history().length;const r=g.move({from:mv.from,to:mv.to,promotion:'q'});last=r;sel=null;hintSq=null;draw();anim(r);sfx(r);stat();
+ $('alert').hidden=true;busy=true;const fenB=g.fen(),ply=g.history().length;const r=g.move({from:mv.from,to:mv.to,promotion:'q'});last=r;sel=null;hintSq=null;draw();anim(r);sfx(r);stat();
  coach('Tekshiryapman…',true);
  const P=await (preP||analyzePre());
  const fenA=g.fen();let txt='';
@@ -236,7 +239,7 @@ $('hint').onclick=async()=>{if(mode==='local')me=g.turn();if(busy||g.game_over()
  coach(`<b>Maslahat: ${esc(m.san)} (${m.from} → ${m.to})</b>${esc(explain(fen,m))}\n<span class="small">${esc(t)}</span>`)};
 $('thr').onclick=async()=>{if(mode==='local')me=g.turn();if(busy||g.game_over()||g.turn()!==me||mode==='net')return;busy=true;coach('Raqibning rejasini tekshiryapman…',true);const t=await threat(g.fen(),me);busy=false;coach(`<b>Raqib nima qilmoqchi?</b>${esc(t)}`)};
 $('undo').onclick=()=>{if(busy||!g.history().length||mode==='net')return;g.undo();if(mode==='ai'&&g.turn()!==me&&g.history().length)g.undo();delete marks[g.history().length];delete marks[g.history().length+1];sel=null;last=null;hintSq=null;saved=false;draw();stat();coach('Orqaga qaytdik. Endi yaxshiroq yurishni toping.');if(mode!=='ai')return;if(g.turn()!==me)engineFirst();else analyzePre()};
-$('new').onclick=()=>{if(busy)return;if(g.history().length&&!saved)saveGame();if(mode==='net'){if(linked&&role==='guest'){send({t:'newreq'});coach('Yangi partiya so\u2018raldi\u2026')}else if(linked){newNet();coach('Yangi partiya! Ranglar almashdi.');draw();stat()}return}g=new Chess();me=mode==='local'?'w':$('col').value;sel=null;last=null;hintSq=null;saved=false;marks={};$('rev').textContent='Partiya tugagach, 3 ta eng katta xatongizni ko‘rsataman.';coach('Omad! Har yurishdan oldin: raqib nima qilmoqchi?');draw();stat();if(mode!=='ai')return;if(me==='b')engineFirst();else analyzePre()};
+$('new').onclick=()=>{if(busy)return;if(mode==='puz'){nextPuzzle();return}if(g.history().length&&!saved)saveGame();if(mode==='net'){if(linked&&role==='guest'){send({t:'newreq'});coach('Yangi partiya so\u2018raldi\u2026')}else if(linked){newNet();coach('Yangi partiya! Ranglar almashdi.');draw();stat()}return}g=new Chess();me=mode==='local'?'w':$('col').value;sel=null;last=null;hintSq=null;saved=false;marks={};$('rev').textContent='Partiya tugagach, 3 ta eng katta xatongizni ko‘rsataman.';coach('Omad! Har yurishdan oldin: raqib nima qilmoqchi?');draw();stat();if(mode!=='ai')return;if(me==='b')engineFirst();else analyzePre()};
 $('lvl').onchange=()=>{try{localStorage.setItem('lvl',$('lvl').value)}catch(e){}persist()};
 
 /* ---------- tahlil ---------- */
@@ -248,7 +251,8 @@ async function review(){
  const acc=h.filter(m=>m.color===me).length,bad=errs.filter(e=>e.loss>=300).length,mid=errs.filter(e=>e.loss<300&&e.loss>=150).length;
  let s=`Sizning ${acc} ta yurishingizdan: ${bad} ta qo‘pol xato, ${mid} ta xato.\n\n`;
  if(!top.length)s+='Katta xato yo‘q — a’lo! Endi darajani oshiring.';
- top.forEach((e,k)=>{s+=`${k+1}. ${Math.floor(e.i/2)+1}-yurish: siz ${e.m.san} o‘ynadingiz (${fmt(-e.loss)}).\n   Yaxshiroq edi: ${e.b?e.b.san:'?'} — ${e.b?explain(fens[e.i],e.b):''}\n\n`;marks[e.i]=e.loss>=300?'??':'?'});
+ const ms=missed();let added=0;errs.forEach(e=>{if(ev[e.i]>=9990&&ev[e.i+1]<9990&&e.b){const n=10000-ev[e.i];if(n<=2&&!ms.some(x=>x.fen===fens[e.i])){ms.unshift({fen:fens[e.i],sol:[e.b.from+e.b.to+(e.b.promotion||'')],type:n===1?'m1':'m2'});added++}}});try{localStorage.setItem('missed',JSON.stringify(ms.slice(0,60)))}catch(x){}
+ top.forEach((e,k)=>{const mm=ev[e.i]>=9990&&ev[e.i+1]<9990;s+=`${k+1}. ${Math.floor(e.i/2)+1}-yurish: siz ${e.m.san} o‘ynadingiz`+(mm?` — lekin bu yerda ${10000-ev[e.i]} yurishda MOT bor edi!`:` (${fmt(-e.loss)}).`)+`\n   Yaxshiroq edi: ${e.b?e.b.san:'?'} — ${e.b?explain(fens[e.i],e.b):''}\n\n`;marks[e.i]=e.loss>=300?'??':'?'});if(added)s+=`O‘tkazib yuborgan ${added} ta motingiz "Mashq: mot topish"ga qo‘shildi.\n`;
  $('rev').textContent=s.trim();$('anl').disabled=false;draw();
 }
 $('anl').onclick=()=>{if(!busy)review()};
@@ -277,7 +281,7 @@ function sbc(){if(!sb&&window.supabase)sb=window.supabase.createClient(SB_URL,SB
 function send(o){try{ch&&ch.send({type:'broadcast',event:'m',payload:o})}catch(e){}}
 function nst(t){$('nst').textContent=t}
 function setLinked(v){linked=v;$('nres').hidden=!v;$('nhost').hidden=v;if(v){$('nshare').hidden=true;$('nlink').textContent=''}}
-function modeUI(){$('mode').value=mode;$('netc').hidden=mode!=='net';const ai=mode==='ai';$('lvl').hidden=!ai;$('col').hidden=mode==='local';$('hint').hidden=$('thr').hidden=mode==='net';$('undo').hidden=mode==='net';document.querySelector('.evw').style.visibility=ai?'':'hidden';$('nres').hidden=!linked;$('nhost').hidden=linked}
+function modeUI(){$('mode').value=mode;$('netc').hidden=mode!=='net';const ai=mode==='ai';$('lvl').hidden=!ai;$('col').hidden=mode==='local';$('hint').hidden=$('thr').hidden=mode==='net';$('undo').hidden=mode==='net';document.querySelector('.evw').style.visibility=ai?'':'hidden';$('nres').hidden=!linked;$('nhost').hidden=linked;$('puzc').hidden=mode!=='puz';$('new').hidden=mode==='puz';if(mode==='puz'){$('lvl').hidden=$('col').hidden=$('hint').hidden=$('thr').hidden=$('undo').hidden=true;document.querySelector('.evw').style.visibility='hidden'}$('alert').hidden=true}
 function closeRoom(){clearInterval(helloT);helloT=null;try{ch&&sbc()&&sbc().removeChannel(ch)}catch(e){}ch=null;room=null;role=null;setLinked(false)}
 function openRoom(id,r){closeRoom();room=id;role=r;const c=sbc();if(!c){nst('Online o‘yin uchun internet kerak.');return}
  ch=c.channel('shx-'+id,{config:{broadcast:{self:false,ack:false}}});
@@ -296,6 +300,35 @@ function onData(d){if(!d||typeof d!=='object')return;lastSeen=Date.now();
  if(d.t==='newreq'&&role==='host'){if(g.history().length&&!saved)saveGame();newNet();return}
  if(d.t==='resign'){coach('<b class="good">Do‘stingiz taslim bo‘ldi. Siz yutdingiz!</b>');$('st').textContent='Siz yutdingiz (taslim).';play('notify');if(!saved){saved=true;saveGame()}}}
 function newNet(){me=opp(me);g=new Chess();sel=null;last=null;hintSq=null;saved=false;marks={};send({t:'start',color:opp(me),pgn:''});draw();stat();coach('Yangi partiya! Ranglar almashdi.')}
+
+let PZ=null,pz=null,pzStage=0,pzFail=false;
+function pst(){try{return Object.assign({ok:0,bad:0,streak:0,best:0,m1:0},JSON.parse(localStorage.getItem('pst')||'{}'))}catch(e){return{ok:0,bad:0,streak:0,best:0,m1:0}}}
+function savePst(o){try{localStorage.setItem('pst',JSON.stringify(o))}catch(e){}}
+function missed(){try{return JSON.parse(localStorage.getItem('missed')||'[]')}catch(e){return[]}}
+function pstUI(){const t=pst(),m=missed().length;$('pstat').textContent=`Yechilgan: ${t.ok} · Ketma-ket: ${t.streak} (rekord ${t.best})`+(m?` · O‘z xatolaringizdan: ${m} ta`:'')}
+async function loadPZ(){if(!PZ){try{PZ=await (await fetch('puzzles.json')).json()}catch(e){PZ={m1:[],m2:[]}}}return PZ}
+function setPuzzle(){g=new Chess(pz.fen);me=g.turn();pzStage=0;sel=null;last=null;hintSq=null;marks={};saved=true;draw();$('st').textContent='Sizning yurishingiz'}
+async function nextPuzzle(){await loadPZ();const st=pst(),ms=missed();
+ if(ms.length&&Math.random()<0.4){pz=Object.assign({src:'own'},ms[Math.floor(Math.random()*ms.length)])}
+ else{const type=(st.m1>=10&&PZ.m2.length&&Math.random()<0.4)?'m2':'m1',arr=PZ[type];if(!arr.length){coach('Masalalar yuklanmadi.');return}const it=arr[Math.floor(Math.random()*arr.length)];pz={fen:it[0],sol:it[1],type}}
+ pzFail=false;setPuzzle();
+ $('ptitle').textContent=`${me==='w'?'Oqlar':'Qoralar'} yuradi: ${pz.type==='m2'?'2 yurishda':'1 yurishda'} mot qiling`+(pz.src==='own'?' (o‘z partiyangizdan)':'');
+ coach('Usul: avval BARCHA shoh berishlarni (shax) sanab chiqing. Har biri uchun: shoh qochib keta oladimi? To‘sib qo‘ya oladimi? Shoh beruvchini urib ola oladimi?');pstUI()}
+function puzDone(){const t=pst();t.ok++;if(!pzFail){t.streak++;t.best=Math.max(t.best,t.streak)}if(pz.type==='m1')t.m1++;savePst(t);
+ if(pz.src==='own'){const ms=missed().filter(x=>x.fen!==pz.fen);try{localStorage.setItem('missed',JSON.stringify(ms))}catch(e){}}
+ coach(`<b class="good">MOT! Zo‘r!</b>${pzFail?'Ikkinchi urinishda topdingiz — yaxshi.':'Birinchi urinishda topdingiz!'}`);pstUI();setTimeout(()=>{if(mode==='puz'&&g.in_checkmate())nextPuzzle()},1600)}
+function puzWrong(r){if(!pzFail){pzFail=true;const t=pst();t.bad++;t.streak=0;savePst(t)}
+ const why=g.in_check()?'Shoh berdingiz, lekin raqib shohi qochib ketadi, to‘sib qo‘yadi yoki shoh beruvchini urib oladi.':'Bu yurish shoh bermaydi. Mot faqat shoh berish bilan bo‘ladi — shoh berishlardan boshlang.';
+ coach(`<b class="bad">Bu mot emas.</b>${why}\nQayta urinib ko‘ring.`);pstUI();setTimeout(()=>{if(mode==='puz')setPuzzle()},1100)}
+async function puzMove(mv){const r=g.move({from:mv.from,to:mv.to,promotion:'q'});if(!r)return;last=r;sel=null;hintSq=null;draw();anim(r);sfx(r);
+ if(g.in_checkmate()){puzDone();return}
+ if(pz.type==='m2'&&pzStage===0){busy=true;coach('Tekshiryapman…',true);const f=g.fen(),rr=await search(f,{depth:8});if(cpFor(rr,f,me)<9999){busy=false;puzWrong(r);return}
+  pzStage=1;const em=uci2(g,rr.best);await new Promise(z=>setTimeout(z,300));if(em){last=g.move(em.san);draw();anim(last);sfx(last)}busy=false;coach(`<b class="good">To‘g‘ri!</b>Raqib ${esc(em?em.san:'')} bilan javob berdi. Endi bir yurishda mot qiling.`);return}
+ puzWrong(r)}
+$('pnext').onclick=()=>{if(!busy){aud();nextPuzzle()}};
+$('psol').onclick=async()=>{if(busy||!pz)return;if(!pzFail){pzFail=true;const t=pst();t.streak=0;savePst(t)}
+ let u=null;if(pzStage===0)u=pz.sol&&pz.sol[0];if(!u){const r=await search(g.fen(),{depth:10});u=r.best}
+ const m=uci2(g,u);if(!m)return;hintSq=[m.from,m.to];draw();coach(`<b>Yechim: ${esc(m.san)} (${m.from} → ${m.to})</b>${esc(explain(g.fen(),m))}`);pstUI()};
 function host(){if(!navigator.onLine||!window.supabase){nst('Internet yo‘q. Online o‘yin uchun internetga ulaning.');return}
  me=$('col').value;g=new Chess();sel=null;last=null;saved=false;marks={};draw();stat();
  const id=Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>'abcdefghijkmnpqrstuvwxyz23456789'[b%32]).join('');nst('Havola tayyorlanmoqda…');openRoom(id,'host')}
@@ -305,7 +338,7 @@ $('nhost').onclick=()=>{aud();host()};
 $('nshare').onclick=async e=>{const b=e.currentTarget,l=b.dataset.l;if(navigator.share){try{await navigator.share({title:'Shaxmat',text:'Keling, shaxmat o\u2018ynaymiz!',url:l})}catch(err){}return}copy(l,b)};
 $('nres').onclick=()=>{if(!linked||g.game_over()||saved)return;send({t:'resign'});coach('Taslim bo\u2018ldingiz. Keyingi safar omad!');$('st').textContent='Siz taslim bo\u2018ldingiz.';saved=true;saveGame()};
 $('mode').onchange=()=>{if(busy){$('mode').value=mode;return}if(g.history().length&&!saved)saveGame();closeRoom();mode=$('mode').value;g=new Chess();me=mode==='local'?'w':$('col').value;sel=null;last=null;hintSq=null;saved=false;marks={};modeUI();draw();stat();
- coach(mode==='local'?'Bitta telefonda ikki kishi: navbat bilan yurasiz. Internet kerak emas.':mode==='net'?'"Havola yaratish"ni bosing va havolani do\u2018stingizga yuboring. Ikkalangizda ham internet bo\u2018lishi kerak.':'Stockfish bilan o\u2018yin. Har yurishdan oldin: raqib nima qilmoqchi?');if(mode==='ai'){if(me==='b')engineFirst();else analyzePre()}};
+ coach(mode==='local'?'Bitta telefonda ikki kishi: navbat bilan yurasiz. Internet kerak emas.':mode==='net'?'"Havola yaratish"ni bosing va havolani do\u2018stingizga yuboring. Ikkalangizda ham internet bo\u2018lishi kerak.':'Stockfish bilan o\u2018yin. Har yurishdan oldin: raqib nima qilmoqchi?');if(mode==='ai'){if(me==='b')engineFirst();else analyzePre()}if(mode==='puz')nextPuzzle()};
 modeUI();
 function linkRoom(){const q=new URLSearchParams(location.search).get('o'),h=(location.hash.match(/^#o=([a-z0-9-]{4,12})$/)||[])[1],id=q||h;if(!id||!/^[a-z0-9-]{4,12}$/.test(id))return false;history.replaceState(null,'',location.pathname);if(g.history().length&&!saved&&mode!=='net')saveGame();join(id);return true}
 addEventListener('hashchange',linkRoom);addEventListener('pageshow',e=>{if(e.persisted)linkRoom()});
