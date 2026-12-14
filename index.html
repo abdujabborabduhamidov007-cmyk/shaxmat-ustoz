@@ -104,17 +104,17 @@ a{color:var(--acc)}
 <p><b>iPhone</b></p><ol><li>Shu sahifani Safari'da oching.</li><li>"Поделиться" (strelkali kvadrat) → "На экран «Домой»" → "Добавить".</li><li>Bir marta internet bilan oching: hammasi yuklanadi. Keyin samolyotda ham ishlaydi.</li></ol>
 <p><b>Mac</b></p><ol><li>Safari'da oching → menyu "Файл" → "Добавить в Dock" (yoki Chrome'da manzil qatoridagi "O'rnatish" belgisi).</li><li>Dock'da alohida ilova bo'lib turadi, internetsiz ham ochiladi.</li></ol>
 </details></div>
-<p class="small" style="padding:0 4px">Dvigatel: <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">Stockfish.js</a> (GPLv3). Doska qoidalari: chess.js (BSD). Online aloqa: PeerJS (MIT).</p>
+<p class="small" style="padding:0 4px">Dvigatel: <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">Stockfish.js</a> (GPLv3). Doska qoidalari: chess.js (BSD). Online aloqa: Supabase Realtime (MIT).</p>
 </aside>
 </main>
 <script src="chess.js"></script>
-<script src="peerjs.min.js"></script>
+<script src="supabase.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
 const PN={p:'piyoda',n:'ot',b:'fil',r:'rux',q:'farzin',k:'shoh'},V={p:1,n:3,b:3,r:5,q:9,k:0};
 const LV={600:{skill:0,depth:1},900:{skill:2,depth:3},1200:{skill:5,movetime:250},1500:{elo:1500,movetime:300},1800:{elo:1800,movetime:400},2200:{elo:2200,movetime:500},3000:{skill:20,movetime:800}};
-let mode='ai',peer=null,conn=null,g=new Chess(),me='w',sel=null,last=null,hintSq=null,busy=false,saved=false,pre=null,preP=null,marks={};
+let mode='ai',g=new Chess(),me='w',sel=null,last=null,hintSq=null,busy=false,saved=false,pre=null,preP=null,marks={};
 try{const s=JSON.parse(localStorage.getItem('cur')||'null');if(s&&s.pgn!==undefined&&s.mode!=='net'){g.load_pgn(s.pgn);me=s.me||'w';mode=s.mode||'ai';$('col').value=me;if(s.lvl)$('lvl').value=s.lvl}}catch(e){}
 try{const l=localStorage.getItem('lvl');if(l&&!localStorage.getItem('cur'))$('lvl').value=l}catch(e){}
 
@@ -200,11 +200,11 @@ function persist(){try{localStorage.setItem('cur',JSON.stringify({pgn:g.pgn(),me
 
 /* ---------- o'yin oqimi ---------- */
 function analyzePre(){if(mode!=='ai'){preP=null;return Promise.resolve(null)}const fen=g.fen();pre=null;preP=search(fen,{depth:11}).then(r=>{const m=uci2(new Chess(fen),r.best);pre={fen,cp:cpFor(r,fen,me),best:r.best,san:m&&m.san,mv:m};evalBar(pre.cp);return pre});return preP}
-$('board').addEventListener('click',e=>{aud();const el=e.target.closest('.sq');const side=mode==='local'?g.turn():me;if(!el||busy||g.game_over()||g.turn()!==side||(mode==='net'&&!(conn&&conn.open)))return;const s=el.dataset.s,p=g.get(s);
+$('board').addEventListener('click',e=>{aud();const el=e.target.closest('.sq');const side=mode==='local'?g.turn():me;if(!el||busy||g.game_over()||g.turn()!==side||(mode==='net'&&!linked))return;const s=el.dataset.s,p=g.get(s);
  if(sel){const mv=g.moves({square:sel,verbose:true}).find(m=>m.to===s);if(mv){userMove(mv);return}}
  sel=p&&p.color===side?s:null;draw()});
 async function userMove(mv){
- if(mode!=='ai'){const r=g.move({from:mv.from,to:mv.to,promotion:'q'});if(!r)return;last=r;sel=null;hintSq=null;draw();anim(r);sfx(r);if(mode==='net')send({t:'mv',san:r.san,pgn:g.pgn()});stat();return}
+ if(mode!=='ai'){const r=g.move({from:mv.from,to:mv.to,promotion:'q'});if(!r)return;last=r;sel=null;hintSq=null;draw();anim(r);sfx(r);if(mode==='net')send({t:'mv',san:r.san,pgn:g.pgn(),n:g.history().length});stat();return}
  busy=true;const fenB=g.fen(),ply=g.history().length;const r=g.move({from:mv.from,to:mv.to,promotion:'q'});last=r;sel=null;hintSq=null;draw();anim(r);sfx(r);stat();
  coach('Tekshiryapman…',true);
  const P=await (preP||analyzePre());
@@ -236,7 +236,7 @@ $('hint').onclick=async()=>{if(mode==='local')me=g.turn();if(busy||g.game_over()
  coach(`<b>Maslahat: ${esc(m.san)} (${m.from} → ${m.to})</b>${esc(explain(fen,m))}\n<span class="small">${esc(t)}</span>`)};
 $('thr').onclick=async()=>{if(mode==='local')me=g.turn();if(busy||g.game_over()||g.turn()!==me||mode==='net')return;busy=true;coach('Raqibning rejasini tekshiryapman…',true);const t=await threat(g.fen(),me);busy=false;coach(`<b>Raqib nima qilmoqchi?</b>${esc(t)}`)};
 $('undo').onclick=()=>{if(busy||!g.history().length||mode==='net')return;g.undo();if(mode==='ai'&&g.turn()!==me&&g.history().length)g.undo();delete marks[g.history().length];delete marks[g.history().length+1];sel=null;last=null;hintSq=null;saved=false;draw();stat();coach('Orqaga qaytdik. Endi yaxshiroq yurishni toping.');if(mode!=='ai')return;if(g.turn()!==me)engineFirst();else analyzePre()};
-$('new').onclick=()=>{if(busy)return;if(g.history().length&&!saved)saveGame();if(mode==='net'){if(conn&&conn.open){me=opp(me);g=new Chess();sel=null;last=null;hintSq=null;saved=false;marks={};send({t:'start',color:opp(me)});coach('Yangi partiya! Ranglar almashdi.');draw();stat()}return}g=new Chess();me=mode==='local'?'w':$('col').value;sel=null;last=null;hintSq=null;saved=false;marks={};$('rev').textContent='Partiya tugagach, 3 ta eng katta xatongizni ko‘rsataman.';coach('Omad! Har yurishdan oldin: raqib nima qilmoqchi?');draw();stat();if(mode!=='ai')return;if(me==='b')engineFirst();else analyzePre()};
+$('new').onclick=()=>{if(busy)return;if(g.history().length&&!saved)saveGame();if(mode==='net'){if(linked&&role==='guest'){send({t:'newreq'});coach('Yangi partiya so\u2018raldi\u2026')}else if(linked){newNet();coach('Yangi partiya! Ranglar almashdi.');draw();stat()}return}g=new Chess();me=mode==='local'?'w':$('col').value;sel=null;last=null;hintSq=null;saved=false;marks={};$('rev').textContent='Partiya tugagach, 3 ta eng katta xatongizni ko‘rsataman.';coach('Omad! Har yurishdan oldin: raqib nima qilmoqchi?');draw();stat();if(mode!=='ai')return;if(me==='b')engineFirst();else analyzePre()};
 $('lvl').onchange=()=>{try{localStorage.setItem('lvl',$('lvl').value)}catch(e){}persist()};
 
 /* ---------- tahlil ---------- */
@@ -271,29 +271,43 @@ if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;
 
 draw();listGames();stat();eng();
 function opN(){return mode==='net'?'Do\u2018st':'Stockfish '+$('lvl').value}
-function send(o){try{conn&&conn.open&&conn.send(o)}catch(e){}}
+const SB_URL='https://zheszanbqkcckxwnrycu.supabase.co',SB_KEY='sb_publishable_JEZ8oYMa1RWRzomTwlYeJw_w0tlLr9J';
+let sb=null,ch=null,room=null,role=null,linked=false,helloT=null,lastSeen=0;
+function sbc(){if(!sb&&window.supabase)sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});return sb}
+function send(o){try{ch&&ch.send({type:'broadcast',event:'m',payload:o})}catch(e){}}
 function nst(t){$('nst').textContent=t}
-function modeUI(){$('mode').value=mode;$('netc').hidden=mode!=='net';const ai=mode==='ai';$('lvl').hidden=!ai;$('col').hidden=mode==='local';$('hint').hidden=$('thr').hidden=mode==='net';$('undo').hidden=mode==='net';document.querySelector('.evw').style.visibility=ai?'':'hidden';$('nres').hidden=!(conn&&conn.open);$('nhost').hidden=!!(conn&&conn.open)}
-function bind(c){conn=c;c.on('open',()=>{nst('Ulandi! O\u2018yin boshlandi.');$('nres').hidden=false;$('nhost').hidden=true;$('nshare').hidden=true;$('nlink').textContent='';play('notify',.6)});c.on('data',onData);c.on('close',()=>{nst('Aloqa uzildi. Yangi havola yarating.');$('nres').hidden=true;$('nhost').hidden=false;conn=null});c.on('error',()=>nst('Aloqada xato.'))}
-function onData(d){if(!d||typeof d!=='object')return;
- if(d.t==='start'){me=d.color==='b'?'b':'w';g=new Chess();sel=null;last=null;hintSq=null;saved=false;marks={};$('col').value=me;draw();stat();coach(me==='w'?'Siz oqlardasiz. Birinchi siz yurasiz.':'Siz qoralardasiz. Do\u2018stingiz birinchi yuradi.');return}
- if(d.t==='mv'){let r=null;try{r=g.move(String(d.san))}catch(e){}if(!r&&typeof d.pgn==='string'){g.load_pgn(d.pgn);const h=g.history({verbose:true});r=h[h.length-1]||null}last=r;draw();anim(r);sfx(r);stat();return}
- if(d.t==='resign'){coach('<b class="good">Do\u2018stingiz taslim bo\u2018ldi. Siz yutdingiz!</b>');$('st').textContent='Siz yutdingiz (taslim).';play('notify');if(!saved){saved=true;saveGame()}}}
-function host(){if(typeof Peer==='undefined'||!navigator.onLine){nst('Internet yo\u2018q. Online o\u2018yin uchun internetga ulaning.');return}
- try{peer&&peer.destroy()}catch(e){}conn=null;me=$('col').value;g=new Chess();sel=null;last=null;saved=false;marks={};draw();stat();
- const id='shx-'+Math.random().toString(36).slice(2,8).padEnd(6,'0');nst('Havola tayyorlanmoqda\u2026');peer=new Peer(id);
- peer.on('open',()=>{const link=location.origin+location.pathname+'#o='+id;$('nlink').textContent=link;$('nshare').hidden=false;$('nshare').dataset.l=link;nst('Havolani do\u2018stingizga yuboring va u ochishini kuting\u2026')});
- peer.on('connection',c=>{if(conn&&conn.open){c.close();return}bind(c);c.on('open',()=>send({t:'start',color:opp(me)}))});
- peer.on('error',e=>nst('Ulanib bo\u2018lmadi ('+(e&&e.type||'xato')+'). Qayta urinib ko\u2018ring.'))}
-function join(id){mode='net';modeUI();if(typeof Peer==='undefined'||!navigator.onLine){nst('Do\u2018st bilan o\u2018ynash uchun internet kerak.');return}nst('Do\u2018stingizga ulanmoqda\u2026');try{peer&&peer.destroy()}catch(e){}
- peer=new Peer();peer.on('open',()=>bind(peer.connect(id,{reliable:true})));peer.on('error',e=>nst(e&&e.type==='peer-unavailable'?'Havola eskirgan yoki do\u2018stingiz ilovani yopgan.':'Ulanib bo\u2018lmadi. Qayta urinib ko\u2018ring.'))}
+function setLinked(v){linked=v;$('nres').hidden=!v;$('nhost').hidden=v;if(v){$('nshare').hidden=true;$('nlink').textContent=''}}
+function modeUI(){$('mode').value=mode;$('netc').hidden=mode!=='net';const ai=mode==='ai';$('lvl').hidden=!ai;$('col').hidden=mode==='local';$('hint').hidden=$('thr').hidden=mode==='net';$('undo').hidden=mode==='net';document.querySelector('.evw').style.visibility=ai?'':'hidden';$('nres').hidden=!linked;$('nhost').hidden=linked}
+function closeRoom(){clearInterval(helloT);helloT=null;try{ch&&sbc()&&sbc().removeChannel(ch)}catch(e){}ch=null;room=null;role=null;setLinked(false)}
+function openRoom(id,r){closeRoom();room=id;role=r;const c=sbc();if(!c){nst('Online o‘yin uchun internet kerak.');return}
+ ch=c.channel('shx-'+id,{config:{broadcast:{self:false,ack:false}}});
+ ch.on('broadcast',{event:'m'},m=>onData(m&&m.payload));
+ ch.subscribe(stt=>{
+  if(stt==='SUBSCRIBED'){if(role==='guest'){send({t:'hello'});clearInterval(helloT);let n=0;helloT=setInterval(()=>{if(linked){clearInterval(helloT);return}n++;send({t:'hello'});if(n===8)nst('Do‘stingiz topilmadi. U ilovani ochiq tutib turganini tekshiring.')},2500)}
+   else{const link=location.origin+location.pathname+'#o='+id;$('nlink').textContent=link;$('nshare').hidden=false;$('nshare').dataset.l=link;if(!linked)nst('Havolani do‘stingizga yuboring va u ochishini kuting…');else send({t:'sync',color:opp(me),pgn:g.pgn()})}}
+  else if(stt==='CHANNEL_ERROR'||stt==='TIMED_OUT')nst('Serverga ulanib bo‘lmadi. Internetni tekshirib, qayta urinib ko‘ring.')})}
+function onData(d){if(!d||typeof d!=='object')return;lastSeen=Date.now();
+ if(d.t==='hello'&&role==='host'){const first=!linked;setLinked(true);nst('Ulandi! O‘yin boshlandi.');send({t:'start',color:opp(me),pgn:g.pgn()});if(first){play('notify',.6);coach(me==='w'?'Do‘stingiz ulandi. Siz oqlardasiz — birinchi yuring.':'Do‘stingiz ulandi. Siz qoralardasiz — u birinchi yuradi.')}return}
+ if((d.t==='start'||d.t==='sync')&&role==='guest'){const first=!linked;setLinked(true);clearInterval(helloT);nst('Ulandi! O‘yin boshlandi.');me=d.color==='b'?'b':'w';$('col').value=me;
+  if(d.t==='start'&&(!d.pgn||first||d.pgn!==g.pgn())){g=new Chess();if(d.pgn)g.load_pgn(String(d.pgn));saved=false;marks={};}else if(d.t==='sync'&&d.pgn!==g.pgn()){g.load_pgn(String(d.pgn||''))}
+  sel=null;hintSq=null;const h=g.history({verbose:true});last=h[h.length-1]||null;draw();stat();if(first){play('notify',.6);coach(me==='w'?'Siz oqlardasiz. Birinchi siz yurasiz.':'Siz qoralardasiz. Do‘stingiz birinchi yuradi.')}return}
+ if(d.t==='mv'){let r=null;const n=+d.n||0;if(n&&n<=g.history().length)return;if(n===g.history().length+1){try{r=g.move(String(d.san))}catch(e){}}
+  if(!r&&typeof d.pgn==='string'){g.load_pgn(d.pgn);const h=g.history({verbose:true});r=h[h.length-1]||null}last=r;draw();anim(r);sfx(r);stat();return}
+ if(d.t==='newreq'&&role==='host'){if(g.history().length&&!saved)saveGame();newNet();return}
+ if(d.t==='resign'){coach('<b class="good">Do‘stingiz taslim bo‘ldi. Siz yutdingiz!</b>');$('st').textContent='Siz yutdingiz (taslim).';play('notify');if(!saved){saved=true;saveGame()}}}
+function newNet(){me=opp(me);g=new Chess();sel=null;last=null;hintSq=null;saved=false;marks={};send({t:'start',color:opp(me),pgn:''});draw();stat();coach('Yangi partiya! Ranglar almashdi.')}
+function host(){if(!navigator.onLine||!window.supabase){nst('Internet yo‘q. Online o‘yin uchun internetga ulaning.');return}
+ me=$('col').value;g=new Chess();sel=null;last=null;saved=false;marks={};draw();stat();
+ const id=Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>'abcdefghijkmnpqrstuvwxyz23456789'[b%32]).join('');nst('Havola tayyorlanmoqda…');openRoom(id,'host')}
+function join(id){mode='net';modeUI();if(!navigator.onLine||!window.supabase){nst('Do‘st bilan o‘ynash uchun internet kerak.');return}nst('Do‘stingizga ulanmoqda…');g=new Chess();draw();openRoom(id,'guest')}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&mode==='net'&&room){if(role==='guest')send({t:'hello'});else if(linked)send({t:'sync',color:opp(me),pgn:g.pgn()})}});
 $('nhost').onclick=()=>{aud();host()};
 $('nshare').onclick=async e=>{const b=e.currentTarget,l=b.dataset.l;if(navigator.share){try{await navigator.share({title:'Shaxmat',text:'Keling, shaxmat o\u2018ynaymiz!',url:l})}catch(err){}return}copy(l,b)};
-$('nres').onclick=()=>{if(!(conn&&conn.open)||g.game_over()||saved)return;send({t:'resign'});coach('Taslim bo\u2018ldingiz. Keyingi safar omad!');$('st').textContent='Siz taslim bo\u2018ldingiz.';saved=true;saveGame()};
-$('mode').onchange=()=>{if(busy){$('mode').value=mode;return}if(g.history().length&&!saved)saveGame();try{peer&&peer.destroy()}catch(e){}peer=null;conn=null;mode=$('mode').value;g=new Chess();me=mode==='local'?'w':$('col').value;sel=null;last=null;hintSq=null;saved=false;marks={};modeUI();draw();stat();
+$('nres').onclick=()=>{if(!linked||g.game_over()||saved)return;send({t:'resign'});coach('Taslim bo\u2018ldingiz. Keyingi safar omad!');$('st').textContent='Siz taslim bo\u2018ldingiz.';saved=true;saveGame()};
+$('mode').onchange=()=>{if(busy){$('mode').value=mode;return}if(g.history().length&&!saved)saveGame();closeRoom();mode=$('mode').value;g=new Chess();me=mode==='local'?'w':$('col').value;sel=null;last=null;hintSq=null;saved=false;marks={};modeUI();draw();stat();
  coach(mode==='local'?'Bitta telefonda ikki kishi: navbat bilan yurasiz. Internet kerak emas.':mode==='net'?'"Havola yaratish"ni bosing va havolani do\u2018stingizga yuboring. Ikkalangizda ham internet bo\u2018lishi kerak.':'Stockfish bilan o\u2018yin. Har yurishdan oldin: raqib nima qilmoqchi?');if(mode==='ai'){if(me==='b')engineFirst();else analyzePre()}};
 modeUI();
-const hm=location.hash.match(/^#o=(shx-[a-z0-9]{6})$/);if(hm){history.replaceState(null,'',location.pathname);join(hm[1])}
+const hm=location.hash.match(/^#o=([a-z0-9-]{4,12})$/);if(hm){history.replaceState(null,'',location.pathname);join(hm[1])}
 else if(mode==='ai'){if(g.turn()!==me&&!g.game_over())engineFirst();else if(!g.game_over())analyzePre()}
 }
 </script>
