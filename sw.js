@@ -1,7 +1,7 @@
 // Shaxmat ustoz — offline kesh
-const V = 'shaxmat-v8';
+const V = 'shaxmat-v9';
 const FILES = [
-  './', 'index.html', 'chess.js', 'supabase.js', 'puzzles.json', 'manifest.webmanifest',
+  './', 'index.html', 'chess.js', 'supabase.js', 'puzzles.json', 'openings.json', 'manifest.webmanifest',
   'stockfish-18-lite-single.js', 'stockfish-18-lite-single.wasm',
   'sound/move.mp3', 'sound/capture.mp3', 'sound/notify.mp3',
   'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png'
