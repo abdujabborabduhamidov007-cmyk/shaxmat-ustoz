@@ -237,9 +237,9 @@ function fxCapture(r){if(!r||!r.captured||matchMedia('(prefers-reduced-motion:re
  for(let i=0;i<10;i++){const sp=document.createElement('div'),an=i/10*Math.PI*2+Math.random()*.4,d=w*(.55+Math.random()*.35);sp.className='spark';Object.assign(sp.style,{left:(x+w/2)+'px',top:(y+w/2)+'px'});sp.style.setProperty('--dx',Math.cos(an)*d+'px');sp.style.setProperty('--dy',Math.sin(an)*d+'px');fx.appendChild(sp)}
  const bd=$('board');bd.animate&&bd.animate([{transform:'translate(0,0)'},{transform:'translate(-3px,1px)'},{transform:'translate(3px,-1px)'},{transform:'translate(0,0)'}],{duration:180});
  const made=[...fx.children].slice(-12);setTimeout(()=>made.forEach(e=>e.remove()),700)}
-function evGraph(ev){const svg=$('evg');if(!ev||ev.length<3){svg.hidden=true;return}const W=300,H=90,n=ev.length-1,cl=v=>Math.max(-1000,Math.min(1000,me==='w'?v:-v));
+function evGraph(ev){const svg=$('evg');if(!ev||ev.length<3){svg.setAttribute('hidden','');return}const W=300,H=90,n=ev.length-1,cl=v=>Math.max(-1000,Math.min(1000,me==='w'?v:-v));
  const pts=ev.map((v,i)=>[i/n*W,H/2-cl(v)/1000*(H/2-4)]);const line=pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
- svg.innerHTML=`<rect width="${W}" height="${H}" fill="#2b2b2b"/><polygon points="0,${H} ${line} ${W},${H}" fill="#f4f1ea"/><line x1="0" y1="${H/2}" x2="${W}" y2="${H/2}" stroke="#e0531f" stroke-width="1" stroke-dasharray="4 3"/>`;svg.hidden=false}
+ svg.innerHTML=`<rect width="${W}" height="${H}" fill="#2b2b2b"/><polygon points="0,${H} ${line} ${W},${H}" fill="#f4f1ea"/><line x1="0" y1="${H/2}" x2="${W}" y2="${H/2}" stroke="#e0531f" stroke-width="1" stroke-dasharray="4 3"/>`;svg.removeAttribute('hidden')}
 function posAt(n){const c=new Chess(),h=g.history();for(let i=0;i<n&&i<h.length;i++)c.move(h[i]);return c}
 function draw(){
  const live=view===null,P=live?g:posAt(view),hv=g.history({verbose:true}),lst=live?last:(view>0?hv[view-1]:null);

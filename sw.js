@@ -1,5 +1,5 @@
 // Shaxmat ustoz — offline kesh
-const V = 'shaxmat-v12';
+const V = 'shaxmat-v13';
 const FILES = [
   './', 'index.html', 'chess.js', 'supabase.js', 'puzzles.json', 'openings.json', 'manifest.webmanifest',
   'stockfish-18-lite-single.js', 'stockfish-18-lite-single.wasm',
