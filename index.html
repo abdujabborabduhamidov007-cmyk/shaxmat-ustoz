@@ -137,7 +137,7 @@ a{color:var(--acc)}
 <button id="hint">Maslahat</button>
 <button id="thr">Raqib nima qilmoqchi?</button>
 <button id="undo">Orqaga</button>
-<select id="snd" aria-label="Ovoz"><option value="on">Ovoz: yoniq</option><option value="off">Ovoz: o'chiq</option></select>
+<select id="snd" aria-label="Ovoz"><option value="on">Ovoz: yoniq + mening ovozim</option><option value="plain">Ovoz: faqat taxta</option><option value="off">Ovoz: o'chiq</option></select>
 </div>
 </div>
 <aside>
@@ -221,9 +221,12 @@ async function threat(fen,color){ // color = men; raqib navbatda bo'lsa nima qil
 
 /* ---------- ovoz ---------- */
 let ac=null,buf={},snd='on';try{snd=localStorage.getItem('snd')||'on'}catch(e){}$('snd').value=snd;
-function aud(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)();for(const k of ['move','capture','notify'])fetch('sound/'+k+'.mp3').then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b,d=>{buf[k]=d},()=>{})).catch(()=>{})}catch(e){}}if(ac&&ac.state==='suspended')ac.resume();return ac}
+function aud(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)();for(const k of ['move','capture','notify','v_mauka','v_ol','v_yeding','v_qoyil','v_shoh'])fetch('sound/'+k+'.mp3').then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b,d=>{buf[k]=d},()=>{})).catch(()=>{})}catch(e){}}if(ac&&ac.state==='suspended')ac.resume();return ac}
 function play(k,v,rate){if(snd==='off'||!aud()||!buf[k])return;const s=ac.createBufferSource(),gn=ac.createGain();gn.gain.value=v||1;s.buffer=buf[k];if(rate)s.playbackRate.value=rate;s.connect(gn).connect(ac.destination);s.start()}
-function sfx(r){if(g.game_over())play('notify');else if(g.in_check()){play('move');setTimeout(()=>play('notify',.6),90)}else if(r&&r.captured){play('capture',1.3);play('move',1,.55);setTimeout(()=>play('capture',.5,.7),70)}else play('move')}
+let lastV='';function voice(r){if(snd!=='on'||!r||!(mode==='local'||r.color===me))return;let k=null;
+ if(g.in_checkmate()||(r.captured&&'qr'.includes(r.captured)))k='v_qoyil';else if(g.in_check())k='v_shoh';else if(r.captured){const c=['v_mauka','v_yeding','v_ol','v_mauka'].filter(x=>x!==lastV);k=c[Math.floor(Math.random()*c.length)]}
+ if(k&&buf[k]){lastV=k;setTimeout(()=>play(k,1.15),170)}}
+function sfx(r){voice(r);if(g.game_over())play('notify');else if(g.in_check()){play('move');setTimeout(()=>play('notify',.6),90)}else if(r&&r.captured){play('capture',1.3);play('move',1,.55);setTimeout(()=>play('capture',.5,.7),70)}else play('move')}
 $('snd').onchange=()=>{snd=$('snd').value;try{localStorage.setItem('snd',snd)}catch(e){}aud();setTimeout(()=>play('move'),200)};
 
 /* ---------- chizish ---------- */
