@@ -229,11 +229,11 @@ let pack='men';try{pack=localStorage.getItem('pack')||'men'}catch(e){}
 let ac=null,buf={},snd='on';try{snd=localStorage.getItem('snd')||'on'}catch(e){}
 function aud(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)();for(const k of ['move','capture','notify',...new Set(Object.values(PACKS).flatMap(p=>Object.values(p.ev).flat()))])fetch('sound/'+k+'.mp3').then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b,d=>{buf[k]=d},()=>{})).catch(()=>{})}catch(e){}}if(ac&&ac.state==='suspended')ac.resume();return ac}
 function play(k,v,rate){if(snd==='off'||!aud()||!buf[k])return;const s=ac.createBufferSource(),gn=ac.createGain();gn.gain.value=v||1;s.buffer=buf[k];if(rate)s.playbackRate.value=rate;s.connect(gn).connect(ac.destination);s.start()}
-let lastV='';function voice(r){if(!snd.startsWith('p:')||!r||!(mode==='local'||r.color===me))return;const P=(PACKS[pack]||PACKS.men).ev;let ev=null;
+let lastV='';function voice(r,vp){if(!r)return;let pk;if(vp){if(snd==='off'||!PACKS[vp])return;pk=vp}else{if(!snd.startsWith('p:')||!(mode==='local'||r.color===me))return;pk=pack}const P=(PACKS[pk]||PACKS.men).ev;let ev=null;
  if(g.in_checkmate())ev='mate';else if(r.captured&&'qr'.includes(r.captured))ev='capBig';else if(g.in_check())ev='check';else if(r.captured==='p')ev='capPawn';else if(r.captured)ev='capMinor';
  let list=ev?(P[ev]||(ev==='capPawn'?P.capMinor:ev==='mate'?P.capBig:null)):null;if(!list||!list.length)return;
  const c=list.length>1?list.filter(x=>x!==lastV):list,k=c[Math.floor(Math.random()*c.length)];if(buf[k]){lastV=k;setTimeout(()=>play(k,1.15),170)}}
-function sfx(r){voice(r);if(g.game_over())play('notify');else if(g.in_check()){play('move');setTimeout(()=>play('notify',.6),90)}else if(r&&r.captured){play('capture',1.3);play('move',1,.55);setTimeout(()=>play('capture',.5,.7),70)}else play('move')}
+function sfx(r,vp){voice(r,vp);if(g.game_over())play('notify');else if(g.in_check()){play('move');setTimeout(()=>play('notify',.6),90)}else if(r&&r.captured){play('capture',1.3);play('move',1,.55);setTimeout(()=>play('capture',.5,.7),70)}else play('move')}
 $('snd').innerHTML='<option value="off">Ovoz: o\'chiq</option><option value="plain">Ovoz: faqat taxta</option>'+Object.entries(PACKS).map(([k,p])=>`<option value="p:${k}">Ovoz: ${p.name}</option>`).join('');
 if(snd==='on')snd='p:'+(PACKS[pack]?pack:'men');if(snd.startsWith('p:')&&!PACKS[snd.slice(2)])snd='p:men';$('snd').value=snd;if(snd.startsWith('p:'))pack=snd.slice(2);
 $('snd').onchange=()=>{snd=$('snd').value;if(snd.startsWith('p:'))pack=snd.slice(2);try{localStorage.setItem('snd',snd)}catch(e){}aud();const l=snd.startsWith('p:')?Object.values(PACKS[pack].ev).flat():[];setTimeout(()=>play(l.length?l[0]:'move'),200)};
@@ -331,7 +331,7 @@ async function userMove(mv){
  if(mode==='puz'){puzMove(mv);return}
  if(mode==='op'){opMove(mv);return}
  if(mode==='huj'){hjMove(mv);return}
- if(mode!=='ai'){const r=g.move({from:mv.from,to:mv.to,promotion:'q'});if(!r)return;last=r;sel=null;hintSq=null;draw();anim(r);sfx(r);if(mode==='net')send({t:'mv',san:r.san,pgn:g.pgn(),n:g.history().length});stat();return}
+ if(mode!=='ai'){const r=g.move({from:mv.from,to:mv.to,promotion:'q'});if(!r)return;last=r;sel=null;hintSq=null;draw();anim(r);sfx(r);if(mode==='net')send({t:'mv',san:r.san,pgn:g.pgn(),n:g.history().length,vp:snd.startsWith('p:')?pack:''});stat();return}
  $('alert').hidden=true;busy=true;const fenB=g.fen(),ply=g.history().length;const r=g.move({from:mv.from,to:mv.to,promotion:'q'});last=r;sel=null;hintSq=null;draw();anim(r);sfx(r);stat();
  coach('Tekshiryapman…',true);
  const P=await (preP||analyzePre());
@@ -422,7 +422,7 @@ function onData(d){if(!d||typeof d!=='object')return;lastSeen=Date.now();
   if(d.t==='start'&&(!d.pgn||first||d.pgn!==g.pgn())){g=new Chess();if(d.pgn)g.load_pgn(String(d.pgn));saved=false;marks={};ana={};view=null;arrows=[];}else if(d.t==='sync'&&d.pgn!==g.pgn()){g.load_pgn(String(d.pgn||''))}
   sel=null;hintSq=null;const h=g.history({verbose:true});last=h[h.length-1]||null;draw();stat();if(first){play('notify',.6);coach(me==='w'?'Siz oqlardasiz. Birinchi siz yurasiz.':'Siz qoralardasiz. Do‘stingiz birinchi yuradi.')}return}
  if(d.t==='mv'){let r=null;const n=+d.n||0;if(n&&n<=g.history().length)return;if(n===g.history().length+1){try{r=g.move(String(d.san))}catch(e){}}
-  if(!r&&typeof d.pgn==='string'){g.load_pgn(d.pgn);const h=g.history({verbose:true});r=h[h.length-1]||null}last=r;draw();anim(r);sfx(r);stat();return}
+  if(!r&&typeof d.pgn==='string'){g.load_pgn(d.pgn);const h=g.history({verbose:true});r=h[h.length-1]||null}last=r;draw();anim(r);sfx(r,String(d.vp||''));stat();return}
  if(d.t==='newreq'&&role==='host'){if(g.history().length&&!saved)saveGame();newNet();return}
  if(d.t==='resign'){coach('<b class="good">Do‘stingiz taslim bo‘ldi. Siz yutdingiz!</b>');$('st').textContent='Siz yutdingiz (taslim).';play('notify');if(!saved){saved=true;saveGame()}}}
 function newNet(){me=opp(me);g=new Chess();sel=null;last=null;hintSq=null;saved=false;marks={};ana={};view=null;arrows=[];send({t:'start',color:opp(me),pgn:''});draw();stat();coach('Yangi partiya! Ranglar almashdi.')}
