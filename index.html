@@ -223,7 +223,7 @@ async function threat(fen,color){ // color = men; raqib navbatda bo'lsa nima qil
 /* ---------- ovoz ---------- */
 const PACKS={
  men:{name:'Mening ovozim',ev:{capMinor:['v_mauka','v_yeding','v_ol'],capBig:['v_qoyil'],check:['v_shoh'],mate:['v_qoyil']}},
- elshod:{name:'Elshod aka',ev:{check:['e_qochqor']}},
+ elshod:{name:'Elshod aka',ev:{check:['e_qochqor'],capPawn:['e_piyoda'],capMinor:['e_dedim','e_gap2'],capBig:['e_xato'],mate:['e_gapirma','e_xato']}},
  xushnud:{name:'Xushnud aka',ev:{}},
  muhammad:{name:'Muhammad uka',ev:{}}};
 let pack='men';try{pack=localStorage.getItem('pack')||'men'}catch(e){}
