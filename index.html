@@ -137,8 +137,7 @@ a{color:var(--acc)}
 <button id="hint">Maslahat</button>
 <button id="thr">Raqib nima qilmoqchi?</button>
 <button id="undo">Orqaga</button>
-<select id="pack" aria-label="Ovoz to'plami"></select>
-<select id="snd" aria-label="Ovoz"><option value="on">Ovoz: yoniq + mening ovozim</option><option value="plain">Ovoz: faqat taxta</option><option value="off">Ovoz: o'chiq</option></select>
+<select id="snd" aria-label="Ovoz"></select>
 </div>
 </div>
 <aside>
@@ -227,17 +226,17 @@ const PACKS={
  xushnud:{name:'Xushnud aka',ev:{}},
  muhammad:{name:'Muhammad uka',ev:{}}};
 let pack='men';try{pack=localStorage.getItem('pack')||'men'}catch(e){}
-let ac=null,buf={},snd='on';try{snd=localStorage.getItem('snd')||'on'}catch(e){}$('snd').value=snd;
+let ac=null,buf={},snd='on';try{snd=localStorage.getItem('snd')||'on'}catch(e){}
 function aud(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)();for(const k of ['move','capture','notify',...new Set(Object.values(PACKS).flatMap(p=>Object.values(p.ev).flat()))])fetch('sound/'+k+'.mp3').then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b,d=>{buf[k]=d},()=>{})).catch(()=>{})}catch(e){}}if(ac&&ac.state==='suspended')ac.resume();return ac}
 function play(k,v,rate){if(snd==='off'||!aud()||!buf[k])return;const s=ac.createBufferSource(),gn=ac.createGain();gn.gain.value=v||1;s.buffer=buf[k];if(rate)s.playbackRate.value=rate;s.connect(gn).connect(ac.destination);s.start()}
-let lastV='';function voice(r){if(snd!=='on'||!r||!(mode==='local'||r.color===me))return;const P=(PACKS[pack]||PACKS.men).ev;let ev=null;
+let lastV='';function voice(r){if(!snd.startsWith('p:')||!r||!(mode==='local'||r.color===me))return;const P=(PACKS[pack]||PACKS.men).ev;let ev=null;
  if(g.in_checkmate())ev='mate';else if(r.captured&&'qr'.includes(r.captured))ev='capBig';else if(g.in_check())ev='check';else if(r.captured==='p')ev='capPawn';else if(r.captured)ev='capMinor';
  let list=ev?(P[ev]||(ev==='capPawn'?P.capMinor:ev==='mate'?P.capBig:null)):null;if(!list||!list.length)return;
  const c=list.length>1?list.filter(x=>x!==lastV):list,k=c[Math.floor(Math.random()*c.length)];if(buf[k]){lastV=k;setTimeout(()=>play(k,1.15),170)}}
 function sfx(r){voice(r);if(g.game_over())play('notify');else if(g.in_check()){play('move');setTimeout(()=>play('notify',.6),90)}else if(r&&r.captured){play('capture',1.3);play('move',1,.55);setTimeout(()=>play('capture',.5,.7),70)}else play('move')}
-$('pack').innerHTML=Object.entries(PACKS).map(([k,p])=>`<option value="${k}">Gaplar: ${p.name}</option>`).join('');$('pack').value=PACKS[pack]?pack:'men';
-$('pack').onchange=()=>{pack=$('pack').value;try{localStorage.setItem('pack',pack)}catch(e){}aud();const l=Object.values(PACKS[pack].ev).flat();if(l.length)setTimeout(()=>play(l[0]),200)};
-$('snd').onchange=()=>{snd=$('snd').value;try{localStorage.setItem('snd',snd)}catch(e){}aud();setTimeout(()=>play('move'),200)};
+$('snd').innerHTML='<option value="off">Ovoz: o\'chiq</option><option value="plain">Ovoz: faqat taxta</option>'+Object.entries(PACKS).map(([k,p])=>`<option value="p:${k}">Ovoz: ${p.name}</option>`).join('');
+if(snd==='on')snd='p:'+(PACKS[pack]?pack:'men');if(snd.startsWith('p:')&&!PACKS[snd.slice(2)])snd='p:men';$('snd').value=snd;if(snd.startsWith('p:'))pack=snd.slice(2);
+$('snd').onchange=()=>{snd=$('snd').value;if(snd.startsWith('p:'))pack=snd.slice(2);try{localStorage.setItem('snd',snd)}catch(e){}aud();const l=snd.startsWith('p:')?Object.values(PACKS[pack].ev).flat():[];setTimeout(()=>play(l.length?l[0]:'move'),200)};
 
 /* ---------- chizish ---------- */
 function sqs(){return me==='w'?ALL:[...ALL].reverse()}
