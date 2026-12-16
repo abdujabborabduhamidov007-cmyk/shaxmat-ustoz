@@ -1,9 +1,9 @@
 // Shaxmat ustoz — offline kesh
-const V = 'shaxmat-v15';
+const V = 'shaxmat-v16';
 const FILES = [
   './', 'index.html', 'chess.js', 'supabase.js', 'puzzles.json', 'openings.json', 'attack.json', 'manifest.webmanifest',
   'stockfish-18-lite-single.js', 'stockfish-18-lite-single.wasm',
-  'sound/move.mp3', 'sound/capture.mp3', 'sound/notify.mp3', 'sound/v_mauka.mp3', 'sound/v_ol.mp3', 'sound/v_yeding.mp3', 'sound/v_qoyil.mp3', 'sound/v_shoh.mp3',
+  'sound/move.mp3', 'sound/capture.mp3', 'sound/notify.mp3', 'sound/v_mauka.mp3', 'sound/v_ol.mp3', 'sound/v_yeding.mp3', 'sound/v_qoyil.mp3', 'sound/v_shoh.mp3', 'sound/e_qochqor.mp3',
   'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png'
 ];
 self.addEventListener('install', e => {
