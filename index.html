@@ -482,13 +482,16 @@ async function opInit(){if(!OPS){try{OPS=await (await fetch('openings.json')).js
  let id=keep;try{id=id||localStorage.getItem('opLast')}catch(e){}if(id&&OPS.some(o=>o.id===id))sl.value=id;opStart()}
 $('opsel').onchange=()=>{try{localStorage.setItem('opLast',$('opsel').value)}catch(e){}opStart()};
 function opBar(){$('opbar').firstElementChild.style.width=(op?Math.round(100*opI/op.moves.length):0)+'%'}
-async function opStart(){if(!OPS)return;op=OPS.find(o=>o.id===$('opsel').value)||OPS[0];if(!op)return;const run=++opRun;
+function opPick(b){const pr=opProg(),L=[{key:'asosiy',name:'Asosiy yo\u2018l',at:-1,moves:b.moves}].concat((b.vars||[]).map((v,i)=>({key:'v'+i,name:v.name,at:v.at,moves:b.moves.slice(0,v.at).concat(v.moves)})));
+ const cnt=x=>(pr[b.id+'|'+x.key]||{}).done||0,mn=Math.min(...L.map(cnt)),c=L.filter(x=>cnt(x)===mn),p=c[Math.floor(Math.random()*c.length)];
+ return Object.assign({},b,{moves:p.moves,vkey:p.key,vname:p.name,at:p.at,vn:L.length,vdone:L.filter(x=>cnt(x)>0).length})}
+async function opStart(){if(!OPS)return;const base=OPS.find(o=>o.id===$('opsel').value)||OPS[0];if(!base)return;op=opPick(base);const run=++opRun;
  g=new Chess();me=op.side;opI=0;opErr=0;sel=null;last=null;hintSq=null;marks={};ana={};view=null;arrows=[];saved=true;peek=null;$('opcont').hidden=true;draw();opBar();
- const d=opProg()[op.id]||{};$('opdesc').textContent=op.desc+(d.done?` (o‘tilgan: ${d.done} marta, xatosiz: ${d.clean||0})`:'');
- coach(`<b>${esc(op.name)}</b>Siz ${me==='w'?'oqlarda':'qoralarda'}siz. Har yurishda debyutning to‘g‘ri yurishini toping.`);
+ const d=opProg()[op.id]||{};$('opdesc').textContent=op.desc+(d.done?` (o‘tilgan: ${d.done} marta, xatosiz: ${d.clean||0})`:'')+(op.vn>1?` Raqib javoblari: ${op.vdone}/${op.vn} o‘rganildi.`:'');
+ coach(`<b>${esc(op.name)}</b>Siz ${me==='w'?'oqlarda':'qoralarda'}siz. Har yurishda debyutning to‘g‘ri yurishini toping.`+(op.vn>1?`\n<span class="small">Diqqat: raqib har safar har xil javob berishi mumkin.</span>`:''));
  await opAuto(run)}
 async function opAuto(run){while(op&&opI<op.moves.length&&g.turn()!==me){busy=true;$('st').textContent='Raqib yurmoqda…';await new Promise(z=>setTimeout(z,opI?650:400));if(run!==opRun){busy=false;return}
-  const [san,why]=op.moves[opI];const r=g.move(san);if(!r)break;last=r;opI++;draw();anim(r);sfx(r);opBar();coach(`<b>Raqib: ${esc(san)}</b>${esc(why)}`+(opI<op.moves.length?`\n<span class="small">Endi sizning yurishingiz.</span>`:''))}
+  const [san,why]=op.moves[opI];const dev=opI===op.at;const r=g.move(san);if(!r)break;last=r;opI++;draw();anim(r);sfx(r);opBar();coach((dev?`<b class="bad">Raqib boshqacha yurdi! ${esc(op.vname)}</b>`:'')+`<b>Raqib: ${esc(san)}</b>${esc(why)}`+(opI<op.moves.length?`\n<span class="small">Endi sizning yurishingiz.</span>`:''))}
  busy=false;if(op&&opI>=op.moves.length)opDone();else $('st').textContent='Sizning yurishingiz'}
 function opMove(mv){if(!op||opI>=op.moves.length)return;const [san,why]=op.moves[opI];
  const r=g.move({from:mv.from,to:mv.to,promotion:'q'});if(!r)return;
@@ -496,8 +499,8 @@ function opMove(mv){if(!op||opI>=op.moves.length)return;const [san,why]=op.moves
  g.undo();opErr++;sel=null;draw();
  {const exp=new Chess(g.fen()).moves({verbose:true}).find(m=>m.san===san);if(opErr>=2&&exp){hintSq=[exp.from,exp.to];draw()}}
  coach(`<b class="bad">Bu debyutda boshqacha o‘ynaladi.</b>Siz ${esc(r.san)} o‘ynamoqchi bo‘ldingiz.`+(opErr>=2?` To‘g‘ri yurish ko‘k rangda ko‘rsatildi: ${esc(san)}.`:' Qayta urinib ko‘ring yoki "Ko‘rsat"ni bosing.'))}
-function opDone(){const pr=opProg(),d=pr[op.id]||{done:0,clean:0};d.done++;if(!opErr)d.clean++;pr[op.id]=d;opSave(pr);$('opcont').hidden=false;$('st').textContent='Debyut tugadi';play('notify',.6);
- coach(`<b class="good">${esc(op.name)}: tugatildi!</b>`+(opErr?`Xatolar: ${opErr}. Yana bir marta xatosiz o‘tib ko‘ring.`:'Bitta ham xatosiz! ✓ belgisi qo‘yildi.')+`\n<span class="small">Pozitsiyani o‘ynab ko‘rish uchun "Stockfish bilan davom"ni bosing.</span>`);
+function opDone(){const pr=opProg(),d=pr[op.id]||{done:0,clean:0};d.done++;if(!opErr)d.clean++;pr[op.id]=d;const vk=op.id+'|'+op.vkey,vd=pr[vk]||{done:0,clean:0};vd.done++;if(!opErr)vd.clean++;pr[vk]=vd;opSave(pr);$('opcont').hidden=false;$('st').textContent='Debyut tugadi';play('notify',.6);
+ coach(`<b class="good">${esc(op.name)}: tugatildi!</b>`+(op.vn>1?`Variant: ${esc(op.vname)}. `:'')+(opErr?`Xatolar: ${opErr}. Yana bir marta xatosiz o‘tib ko‘ring.`:'Bitta ham xatosiz! ✓ belgisi qo‘yildi.')+`\n<span class="small">Pozitsiyani o‘ynab ko‘rish uchun "Stockfish bilan davom"ni bosing.</span>`);
  const sl=$('opsel').querySelector(`option[value="${op.id}"]`);if(sl)sl.textContent=(d.clean?'✓ ':'· ')+op.name+(op.side==='b'?' (qora)':'')}
 $('ophint').onclick=()=>{if(!op||busy||opI>=op.moves.length||g.turn()!==me)return;const [san,why]=op.moves[opI];const m=g.moves({verbose:true}).find(x=>x.san===san);if(!m)return;opErr++;hintSq=[m.from,m.to];draw();coach(`<b>${esc(san)} (${m.from} → ${m.to})</b>${esc(why)}`)};
 $('opgo').onclick=()=>{if(!busy)opStart()};
