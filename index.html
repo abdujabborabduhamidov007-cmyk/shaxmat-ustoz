@@ -42,6 +42,7 @@ h1{font-size:clamp(24px,4vw,38px);line-height:1.05;margin:4px 0 10px;font-weight
 #board{touch-action:none}
 .sq.tg::after{content:"";position:absolute;left:36%;top:36%;width:28%;height:28%;border-radius:50%;background:rgb(20 20 20/.28);z-index:3}
 .sq.tg.cap::after{left:5%;top:5%;width:90%;height:90%;background:none;border:5px solid rgb(20 20 20/.28)}
+.pc.rot{transform:rotate(180deg)}
 .pc{position:absolute;inset:4%;width:92%;height:92%;display:block;filter:drop-shadow(0 1px 1px rgb(0 0 0/.25));pointer-events:none;z-index:2}
 .pc.mv{transition:transform .18s cubic-bezier(.2,.8,.2,1);z-index:4}
 .co{position:absolute;z-index:1;font-size:11px;font-weight:700;color:rgb(0 0 0/.45)}.co.f{right:3px;bottom:1px}.co.r{left:3px;top:1px}
@@ -273,9 +274,10 @@ function draw(){
  const live=view===null,P=live?g:posAt(view),hv=g.history({verbose:true}),lst=live?last:(view>0?hv[view-1]:null);
  const tg=live&&sel?g.moves({square:sel,verbose:true}):[];if(peek&&(peekFen!==g.fen()||!live))peek=null;if(pmSel&&!preOK())pmSel=null;const pk=peek?peekMoves(peek):(live&&pmSel?peekMoves(pmSel):[]);let kc=null;
  if(P.in_check())for(const s of ALL){const p=P.get(s);if(p&&p.type==='k'&&p.color===P.turn())kc=s}
+ const botC=sqs()[56][1]==='1'?'w':'b';
  $('board').innerHTML=sqs().map((s,i)=>{const p=P.get(s),f=s.charCodeAt(0)-97,rk=+s[1],dark=(f+rk)%2===0,t=tg.find(m=>m.to===s),pt=pk.find(m=>m.to===s);
   let cl='sq '+(dark?'d':'l');if(s===sel&&live)cl+=' sel';if(lst&&(s===lst.from||s===lst.to))cl+=' last';if(s===kc)cl+=' chk';if(live&&hintSq&&hintSq.includes(s))cl+=' hn';if(t)cl+=' tg'+(p?' cap':'');else if(pt)cl+=' pt'+(p?' cap':'');if(s===peek)cl+=' pk';if(live&&pm&&(s===pm.from||s===pm.to))cl+=' pm';else if(live&&s===pmSel)cl+=' pms';
-  const pc=p?`<svg class="pc" viewBox="0 0 45 45"><use href="#${p.color}${p.type.toUpperCase()}"/></svg>`:'';const bd=p&&p.type==='k'?badge(p.color,P):'';
+  const pc=p?`<svg class="pc${mode==='local'&&p.color!==botC?' rot':''}" viewBox="0 0 45 45"><use href="#${p.color}${p.type.toUpperCase()}"/></svg>`:'';const bd=p&&p.type==='k'?badge(p.color,P):'';
   return `<div class="${cl}" data-s="${s}" role="gridcell" aria-label="${s}">${pc}${bd}${i%8===0?`<span class="co r">${rk}</span>`:''}${i>=56?`<span class="co f">${s[0]}</span>`:''}</div>`}).join('');
  const h=g.history(),cur=live?-1:(arrows.length?view:view-1);let m='';
  const sp=i=>i<h.length?`<span data-p="${i}" class="${marks[i]?'x':''}${i===cur?' cur':''}">${h[i]}${marks[i]||''}</span>`:'<span></span>';
