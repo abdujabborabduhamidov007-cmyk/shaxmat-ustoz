@@ -235,8 +235,13 @@ let lastV='';function voice(r,vp){if(!r)return;let pk;if(vp){if(snd==='off'||!PA
  let list=ev?(P[ev]||(ev==='capPawn'?P.capMinor:ev==='mate'?P.capBig:null)):null;if(!list||!list.length)return;
  const c=list.length>1?list.filter(x=>x!==lastV):list,k=c[Math.floor(Math.random()*c.length)];if(buf[k]){lastV=k;setTimeout(()=>play(k,1.15),170)}}
 function sfx(r,vp){voice(r,vp);if(g.game_over())play('notify');else if(g.in_check()){play('move');setTimeout(()=>play('notify',.6),90)}else if(r&&r.captured){play('capture',1.3);play('move',1,.55);setTimeout(()=>play('capture',.5,.7),70)}else play('move')}
-$('snd').innerHTML='<option value="off">Ovoz: o\'chiq</option><option value="plain">Ovoz: faqat taxta</option>'+Object.entries(PACKS).map(([k,p])=>`<option value="p:${k}">Ovoz: ${p.name}</option>`).join('');
-if(snd==='on')snd='p:'+(PACKS[pack]?pack:'men');if(snd.startsWith('p:')&&!PACKS[snd.slice(2)])snd='p:men';$('snd').value=snd;if(snd.startsWith('p:'))pack=snd.slice(2);
+let own=false;try{own=localStorage.getItem('own')==='1'}catch(e){}
+function sndMenu(){$('snd').innerHTML='<option value="off">Ovoz: o\'chiq</option><option value="plain">Ovoz: '+(own?'faqat taxta':'yoniq')+'</option>'+(own?Object.entries(PACKS).map(([k,p])=>`<option value="p:${k}">Ovoz: ${p.name}</option>`).join(''):'');
+ if(snd==='on')snd=own?'p:'+(PACKS[pack]?pack:'men'):'plain';if(snd.startsWith('p:')&&(!own||!PACKS[snd.slice(2)]))snd=own?'p:men':'plain';$('snd').value=snd;if(snd.startsWith('p:'))pack=snd.slice(2)}
+sndMenu();
+async function unlock(code){try{const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(code).trim())))].map(x=>x.toString(16).padStart(2,'0')).join('');
+ if(h==='9ae7a50947a2e11d12f73bcbac513e004ffba5f72f8f797c57659458a96b4052'){own=true;try{localStorage.setItem('own','1')}catch(e){}snd='p:'+(PACKS[pack]?pack:'men');try{localStorage.setItem('snd',snd)}catch(e){}sndMenu();return true}}catch(e){}return false}
+{let n=0,t=0;document.querySelector('h1').addEventListener('click',async()=>{const now=Date.now();n=now-t<700?n+1:1;t=now;if(n<5)return;n=0;const c=prompt('Kod:');if(c&&!(await unlock(c)))alert('Kod noto\u2018g\u2018ri')})}
 $('snd').onchange=()=>{snd=$('snd').value;if(snd.startsWith('p:'))pack=snd.slice(2);try{localStorage.setItem('snd',snd)}catch(e){}aud();const l=snd.startsWith('p:')?Object.values(PACKS[pack].ev).flat():[];setTimeout(()=>play(l.length?l[0]:'move'),200)};
 
 /* ---------- chizish ---------- */
