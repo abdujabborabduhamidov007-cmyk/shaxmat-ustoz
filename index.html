@@ -161,7 +161,7 @@ a{color:var(--gold)}
 <button id="thr">Raqib nima qilmoqchi?</button>
 <button id="undo">Orqaga</button>
 <select id="snd" aria-label="Ovoz"></select>
-<select id="brd" aria-label="Taxta"><option value="wood">Taxta: yog'och (yumshoq)</option><option value="qum">Taxta: qum (ko'zga yengil)</option><option value="shalfey">Taxta: shalfey (ko'zga yengil)</option><option value="tungi">Taxta: tungi (qorong'ida)</option><option value="tentart">Taxta: Tentart</option><option value="jigar">Taxta: jigarrang</option><option value="yashil">Taxta: yashil</option><option value="kok">Taxta: ko'k</option><option value="kulrang">Taxta: kulrang</option></select>
+<select id="brd" aria-label="Taxta"><option value="yashil">Taxta: standart (yashil)</option><option value="wood">Taxta: yog'och (yumshoq)</option><option value="qum">Taxta: qum (ko'zga yengil)</option><option value="shalfey">Taxta: shalfey (ko'zga yengil)</option><option value="tungi">Taxta: tungi (qorong'ida)</option><option value="tentart">Taxta: Tentart</option><option value="jigar">Taxta: jigarrang</option><option value="kok">Taxta: ko'k</option><option value="kulrang">Taxta: kulrang</option></select>
 </div>
 </div>
 <aside>
@@ -267,7 +267,7 @@ function sfx(r,vp){if(r)clkMove(r.color);if(r&&g.in_checkmate()&&r.color!==me&&[
 {let dp=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;$('inst').hidden=false});
  $('inst').onclick=async()=>{if(!dp)return;dp.prompt();try{await dp.userChoice}catch(e){}dp=null;$('inst').hidden=true};
  addEventListener('appinstalled',()=>{$('inst').hidden=true})}
-{let b='wood';try{b=localStorage.getItem('brd')||'wood'}catch(e){}if(![...$('brd').options].some(o=>o.value===b))b='wood';$('brd').value=b;document.documentElement.dataset.brd=b;$('brd').onchange=()=>{document.documentElement.dataset.brd=$('brd').value;try{localStorage.setItem('brd',$('brd').value)}catch(e){}}}
+{let b='yashil';try{b=localStorage.getItem('brd')||'yashil'}catch(e){}if(![...$('brd').options].some(o=>o.value===b))b='yashil';$('brd').value=b;document.documentElement.dataset.brd=b;$('brd').onchange=()=>{document.documentElement.dataset.brd=$('brd').value;try{localStorage.setItem('brd',$('brd').value)}catch(e){}}}
 let own=false;try{own=localStorage.getItem('own')==='1'}catch(e){}
 function sndMenu(){$('snd').innerHTML='<option value="off">Ovoz: o\'chiq</option><option value="plain">Ovoz: '+(own?'faqat taxta':'yoniq')+'</option>'+(own?Object.entries(PACKS).map(([k,p])=>`<option value="p:${k}">Ovoz: ${p.name}</option>`).join(''):'');
  if(snd==='on')snd=own?'p:'+(PACKS[pack]?pack:'men'):'plain';if(snd.startsWith('p:')&&(!own||!PACKS[snd.slice(2)]))snd=own?'p:men':'plain';$('snd').value=snd;if(snd.startsWith('p:'))pack=snd.slice(2)}
