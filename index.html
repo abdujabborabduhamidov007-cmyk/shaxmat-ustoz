@@ -41,6 +41,7 @@ h1{font-family:Cormorant,Georgia,serif;font-size:clamp(30px,4.6vw,44px);line-hei
 [data-brd=wood] .l{background:#D9C3A3 url(img/wood-l.jpg) var(--bp)/400% 400%}[data-brd=wood] .d{background:#9C7A58 url(img/wood-d.jpg) var(--bp)/400% 400%}
 [data-brd=wood] #board{border:11px solid #4a2c16;border-image:url(img/wood-f.jpg) 60 stretch;box-shadow:0 0 0 1px #2a170a,0 16px 36px rgb(0 0 0/.35)}[data-brd=wood] .d .co{color:rgb(255 245 230/.6)}[data-brd=wood] .l .co{color:rgb(80 55 30/.55)}
 [data-brd=qum]{--lt:#DCC9B2;--dk:#AA8E70}[data-brd=shalfey]{--lt:#CFD0BC;--dk:#8A9B80}[data-brd=tungi]{--lt:#9B8F81;--dk:#786858}[data-brd=tungi] .co{color:rgb(255 255 255/.45)}
+#c3d{position:absolute;inset:0;width:100%;height:100%;display:none;z-index:8;touch-action:manipulation;cursor:pointer}[data-brd="3d"] #c3d{display:block}[data-brd="3d"] #board{visibility:hidden}[data-brd="3d"] #arr,[data-brd="3d"] #fx{display:none}
 [data-brd=jigar]{--lt:#f0d9b5;--dk:#b58863}[data-brd=yashil]{--lt:#eeeed2;--dk:#769656}[data-brd=kok]{--lt:#dee3e6;--dk:#8ca2ad}[data-brd=kulrang]{--lt:#e8e6e1;--dk:#9b9890}
 .sq.sel{background:#E9D49A}.sq.last{box-shadow:inset 0 0 0 999px rgb(201 169 110/.5)}.sq.chk{box-shadow:inset 0 0 22px 6px #e5262699}
 .sq.hn::before{content:"";position:absolute;inset:0;border:4px solid #2f7fd6;background:rgb(47 127 214/.25);z-index:1;pointer-events:none}
@@ -163,7 +164,7 @@ a{color:var(--gold)}
 <button id="undo">Orqaga</button>
 <select id="snd" aria-label="Ovoz"></select>
 <select id="thm" aria-label="Kunduzgi yoki tungi rejim"><option value="auto">Rejim: avto (telefon bo'yicha)</option><option value="light">Rejim: kunduzgi ☀️</option><option value="dark">Rejim: tungi 🌙</option></select>
-<select id="brd" aria-label="Taxta"><option value="yashil">Taxta: standart (yashil)</option><option value="wood">Taxta: yog'och (yumshoq)</option><option value="qum">Taxta: qum (ko'zga yengil)</option><option value="shalfey">Taxta: shalfey (ko'zga yengil)</option><option value="tungi">Taxta: tungi (qorong'ida)</option><option value="tentart">Taxta: Tentart</option><option value="jigar">Taxta: jigarrang</option><option value="kok">Taxta: ko'k</option><option value="kulrang">Taxta: kulrang</option></select>
+<select id="brd" aria-label="Taxta"><option value="yashil">Taxta: standart (yashil)</option><option value="3d">Taxta: 3D (yog'och, haqiqiy donalar)</option><option value="wood">Taxta: yog'och (yumshoq)</option><option value="qum">Taxta: qum (ko'zga yengil)</option><option value="shalfey">Taxta: shalfey (ko'zga yengil)</option><option value="tungi">Taxta: tungi (qorong'ida)</option><option value="tentart">Taxta: Tentart</option><option value="jigar">Taxta: jigarrang</option><option value="kok">Taxta: ko'k</option><option value="kulrang">Taxta: kulrang</option></select>
 </div>
 </div>
 <aside>
@@ -270,7 +271,7 @@ function sfx(r,vp){if(r)clkMove(r.color);if(r&&g.in_checkmate()&&r.color!==me&&[
  $('inst').onclick=async()=>{if(!dp)return;dp.prompt();try{await dp.userChoice}catch(e){}dp=null;$('inst').hidden=true};
  addEventListener('appinstalled',()=>{$('inst').hidden=true})}
 {const ap=v=>{const r=document.documentElement;if(v==='auto')delete r.dataset.thm;else r.dataset.thm=v};let t='auto';try{t=localStorage.getItem('thm')||'auto'}catch(e){}if(![...$('thm').options].some(o=>o.value===t))t='auto';$('thm').value=t;ap(t);$('thm').onchange=()=>{ap($('thm').value);try{localStorage.setItem('thm',$('thm').value)}catch(e){}}}
-{let b='yashil';try{b=localStorage.getItem('brd')||'yashil'}catch(e){}if(![...$('brd').options].some(o=>o.value===b))b='yashil';$('brd').value=b;document.documentElement.dataset.brd=b;$('brd').onchange=()=>{document.documentElement.dataset.brd=$('brd').value;try{localStorage.setItem('brd',$('brd').value)}catch(e){}}}
+{let b='yashil';try{b=localStorage.getItem('brd')||'yashil'}catch(e){}if(![...$('brd').options].some(o=>o.value===b))b='yashil';$('brd').value=b;document.documentElement.dataset.brd=b;$('brd').onchange=()=>{document.documentElement.dataset.brd=$('brd').value;try{localStorage.setItem('brd',$('brd').value)}catch(e){}draw()}}
 const PUB=['kontr'];let own=false;try{own=localStorage.getItem('own')==='1'}catch(e){}
 function sndMenu(){$('snd').innerHTML='<option value="off">Ovoz: o\'chiq</option><option value="plain">Ovoz: '+(own?'faqat taxta':'yoniq')+'</option>'+Object.entries(PACKS).filter(([k])=>own||PUB.includes(k)).map(([k,p])=>`<option value="p:${k}">Ovoz: ${p.name}</option>`).join('');
  if(snd==='on')snd=own?'p:'+(PACKS[pack]?pack:'men'):'plain';if(snd.startsWith('p:')&&(!PACKS[snd.slice(2)]||!(own||PUB.includes(snd.slice(2)))))snd=own?'p:men':'plain';$('snd').value=snd;if(snd.startsWith('p:'))pack=snd.slice(2)}
@@ -307,7 +308,7 @@ function draw(){
  const tg=live&&sel?g.moves({square:sel,verbose:true}):[];if(peek&&(peekFen!==g.fen()||!live))peek=null;if(pmSel&&!preOK())pmSel=null;const pk=peek?peekMoves(peek):(live&&pmSel?peekMoves(pmSel):[]);let kc=null;
  if(P.in_check())for(const s of ALL){const p=P.get(s);if(p&&p.type==='k'&&p.color===P.turn())kc=s}
  const botC=sqs()[56][1]==='1'?'w':'b';
- $('board').innerHTML=sqs().map((s,i)=>{const p=P.get(s),f=s.charCodeAt(0)-97,rk=+s[1],dark=(f+rk)%2===0,t=tg.find(m=>m.to===s),pt=pk.find(m=>m.to===s);
+ $('board').innerHTML=sqs().map((s,i)=>{const p=P.get(s),f=s.charCodeAt(0)-97,rk=+s[1],dark=(f+rk)%2===1,t=tg.find(m=>m.to===s),pt=pk.find(m=>m.to===s);
   let cl='sq '+(dark?'d':'l');if(s===sel&&live)cl+=' sel';if(lst&&(s===lst.from||s===lst.to))cl+=' last';if(s===kc)cl+=' chk';if(live&&hintSq&&hintSq.includes(s))cl+=' hn';if(t)cl+=' tg'+(p?' cap':'');else if(pt)cl+=' pt'+(p?' cap':'');if(s===peek)cl+=' pk';if(live&&pm&&(s===pm.from||s===pm.to))cl+=' pm';else if(live&&s===pmSel)cl+=' pms';
   const pc=p?`<svg class="pc${mode==='local'&&p.color!==botC?' rot':''}" viewBox="0 0 45 45"><use href="#${p.color}${p.type.toUpperCase()}"/></svg>`:'';const bd=p&&p.type==='k'?badge(p.color,P):'';if(bd.includes('rbub'))cl+=' rz'+(i<8?' rlow':'')+(i%8<2?' rl':i%8>5?' rr':'');
   return `<div class="${cl}" style="--bp:${(i*37+11)%100}% ${(i*61+23)%100}%" data-s="${s}" role="gridcell" aria-label="${s}">${pc}${bd}${i%8===0?`<span class="co r">${rk}</span>`:''}${i>=56?`<span class="co f">${s[0]}</span>`:''}</div>`}).join('');
@@ -476,6 +477,115 @@ function onData(d){if(!d||typeof d!=='object')return;lastSeen=Date.now();
   if(!r&&typeof d.pgn==='string'){g.load_pgn(d.pgn);const h=g.history({verbose:true});r=h[h.length-1]||null}last=r;draw();anim(r);sfx(r,String(d.vp||''));if(r&&typeof d.ms==='number'&&clkOn())clk[r.color]=d.ms;stat();return}
  if(d.t==='newreq'&&role==='host'){if(g.history().length&&!saved)saveGame();newNet();return}
  if(d.t==='resign'){if(d.vp)loseVoice(String(d.vp));resignFx(opp(me));coach('<b class="good">Do‘stingiz taslim bo‘ldi. Siz yutdingiz!</b>');$('st').textContent='Siz yutdingiz (taslim).';play('notify');if(!saved){saved=true;saveGame()}}}
+/* ---------- 3D taxta ---------- */
+let T3=null,t3p=null;
+function is3d(){return document.documentElement.dataset.brd==='3d'}
+function init3d(){if(T3)return Promise.resolve(T3);if(t3p)return t3p;t3p=(async()=>{
+ const T=await import('./three3d.js');
+ const wrap=document.querySelector('.bw'),cv=document.createElement('canvas');cv.id='c3d';wrap.appendChild(cv);
+ const R=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true,powerPreference:'high-performance'});
+ R.setPixelRatio(Math.min(devicePixelRatio||1,2));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.outputColorSpace=T.SRGBColorSpace;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.0;
+ const S=new T.Scene(),cam=new T.PerspectiveCamera(30,1,0.1,100);
+ S.add(new T.HemisphereLight(0xfff3e2,0x2b2016,1.15));
+ const sun=new T.DirectionalLight(0xfff6ea,2.4);sun.position.set(-3.5,11,5.5);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+ Object.assign(sun.shadow.camera,{left:-6,right:6,top:6,bottom:-6,near:1,far:30});sun.shadow.bias=-0.0006;sun.shadow.normalBias=0.02;S.add(sun);
+ const rim=new T.DirectionalLight(0xffe8c8,0.9);rim.position.set(4,6,-7);S.add(rim);
+ const img=src=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src});
+ const [wl,wd,wf]=await Promise.all(['img/wood-l.jpg','img/wood-d.jpg','img/wood-f.jpg'].map(img));
+ // taxta yuzasi
+ const N=1024,q=N/8,bc=document.createElement('canvas');bc.width=bc.height=N;const bx=bc.getContext('2d');
+ for(let row=0;row<8;row++)for(let f=0;f<8;f++){const rk=8-row,dark=(f+rk)%2===1,im=dark?wd:wl,i=row*8+f;
+  if(im){const sx=(i*137)%(im.width-200),sy=(i*211)%(im.height-200);bx.drawImage(im,sx,sy,200,200,f*q,row*q,q,q)}else{bx.fillStyle=dark?'#9C7A58':'#D9C3A3';bx.fillRect(f*q,row*q,q,q)}}
+ const btx=new T.CanvasTexture(bc);btx.colorSpace=T.SRGBColorSpace;btx.anisotropy=4;
+ const board=new T.Mesh(new T.PlaneGeometry(8,8),new T.MeshStandardMaterial({map:btx,roughness:.55}));board.rotation.x=-Math.PI/2;board.position.y=.002;board.receiveShadow=true;S.add(board);
+ // ramka va harflar
+ const fc=document.createElement('canvas');fc.width=fc.height=1152;const fx=fc.getContext('2d');
+ if(wf)fx.drawImage(wf,0,0,1152,1152);else{fx.fillStyle='#4a2c16';fx.fillRect(0,0,1152,1152)}
+ function drawFrame(fl){if(wf)fx.drawImage(wf,0,0,1152,1152);else{fx.fillStyle='#4a2c16';fx.fillRect(0,0,1152,1152)}
+  fx.fillStyle='rgba(255,236,205,.8)';fx.font='bold 40px Manrope,sans-serif';fx.textAlign='center';fx.textBaseline='middle';
+  const lab=(t,x,y)=>{fx.save();fx.translate(x,y);if(fl)fx.rotate(Math.PI);fx.fillText(t,0,0);fx.restore()};
+  for(let i=0;i<8;i++){const c=64+128*i+64;lab('abcdefgh'[i],c,1152-32);lab('abcdefgh'[i],c,32);lab(String(8-i),32,c);lab(String(8-i),1152-32,c)}}
+ drawFrame(false);
+ const ftx=new T.CanvasTexture(fc);ftx.colorSpace=T.SRGBColorSpace;
+ const fmat=new T.MeshStandardMaterial({map:ftx,roughness:.5}),side=new T.MeshStandardMaterial({color:0x3a2312,roughness:.6});
+ const frame=new T.Mesh(new T.BoxGeometry(9,.32,9),[side,side,fmat,side,side,side]);frame.position.y=-.16;frame.receiveShadow=true;S.add(frame);
+ // belgilash qatlamlari
+ const hl={},dots={},rings={},sq2=s=>({x:s.charCodeAt(0)-97-3.5,z:3.5-(+s[1]-1)});
+ const hg=new T.PlaneGeometry(1,1),dg=new T.CircleGeometry(.15,24),rg=new T.RingGeometry(.36,.46,32);
+ for(const s of ALL){const p=sq2(s);
+  const m=new T.Mesh(hg,new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.set(p.x,.006,p.z);S.add(m);hl[s]=m;
+  const d=new T.Mesh(dg,new T.MeshBasicMaterial({color:0x1a1a1a,transparent:true,opacity:.35,depthWrite:false}));d.rotation.x=-Math.PI/2;d.position.set(p.x,.009,p.z);d.visible=false;S.add(d);dots[s]=d;
+  const r=new T.Mesh(rg,new T.MeshBasicMaterial({color:0x1a1a1a,transparent:true,opacity:.35,depthWrite:false}));r.rotation.x=-Math.PI/2;r.position.set(p.x,.009,p.z);r.visible=false;S.add(r);rings[s]=r}
+ // donalar (Staunton uslubida)
+ const V2=(x,y)=>new T.Vector2(x,y);
+ const arc=(cy,rx,ry,a0,a1,n)=>{const o=[];for(let i=0;i<=n;i++){const a=a0+(a1-a0)*i/n;o.push([Math.max(.0005,rx*Math.cos(a)),cy+ry*Math.sin(a)])}return o};
+ const base=r=>[[0,0],[r,0],[r,.045],[r*.93,.07],[r*.96,.095],[r*.84,.125],[r*.66,.15]];
+ const lathe=pts=>new T.LatheGeometry(pts.map(([x,y])=>V2(x,y)),40).toNonIndexed();
+ const at=(geo,x,y,z)=>{geo.translate(x,y,z);return geo.toNonIndexed()};
+ const merge=a=>{const g=T.mergeGeometries(a.map(x=>{const n=x.index?x.toNonIndexed():x;['uv1','uv2'].forEach(k=>n.deleteAttribute&&n.getAttribute(k)&&n.deleteAttribute(k));return n}));g.computeVertexNormals();return g};
+ const G={};
+ G.p=merge([lathe(base(.3).concat([[.14,.21],[.105,.33],[.17,.355],[.17,.375],[.1,.395]],arc(.49,.12,.12,-1.05,Math.PI/2,12)))]);
+ {const parts=[lathe(base(.33).concat([[.2,.21],[.18,.5],[.255,.54],[.255,.6],[.26,.7],[.205,.7],[.205,.645],[0,.645]]))];
+  for(let i=0;i<6;i++){const a=i/6*Math.PI*2,b=new T.BoxGeometry(.1,.08,.075);b.rotateY(-a);parts.push(at(b,Math.cos(a)*.23,.74,Math.sin(a)*.23))}G.r=merge(parts)}
+ G.b=merge([lathe(base(.31).concat([[.15,.21],[.1,.47],[.18,.5],[.18,.52],[.1,.55]],arc(.69,.135,.17,-1.2,Math.PI/2,14))),at(new T.SphereGeometry(.045,14,10),0,.885,0)]);
+ {const parts=[lathe(base(.35).concat([[.18,.23],[.12,.6],[.22,.64],[.22,.665],[.13,.69],[.17,.8],[.235,.88],[.21,.9],[.12,.9],[.09,.93],[.0005,.95]]))];
+  for(let i=0;i<9;i++){const a=i/9*Math.PI*2;parts.push(at(new T.SphereGeometry(.034,10,8),Math.cos(a)*.215,.905,Math.sin(a)*.215))}
+  parts.push(at(new T.SphereGeometry(.06,16,12),0,1.0,0));G.q=merge(parts)}
+ {const tor=new T.TorusGeometry(.07,.024,12,28);const parts=[lathe(base(.36).concat([[.19,.23],[.13,.64],[.23,.68],[.23,.705],[.14,.73],[.2,.9],[.225,.94],[.15,.97],[.0005,.98]])),at(new T.CylinderGeometry(.03,.04,.07,14),0,1.01,0),at(tor,0,1.115,0)];G.k=merge(parts)}
+ {const sh=new T.Shape();const P=[[-.2,.19],[.19,.19],[.17,.3],[.08,.42],[.035,.5],[.2,.555],[.29,.6],[.31,.66],[.27,.71],[.15,.76],[.07,.84],[.01,.92],[-.04,.85],[-.09,.88],[-.13,.81],[-.2,.72],[-.245,.56],[-.245,.38]];
+  sh.moveTo(P[0][0],P[0][1]);for(const [x,y] of P.slice(1))sh.lineTo(x,y);sh.closePath();
+  const head=new T.ExtrudeGeometry(sh,{depth:.17,bevelEnabled:true,bevelThickness:.035,bevelSize:.03,bevelSegments:3,curveSegments:4});head.translate(0,0,-.085);
+  G.n=merge([lathe(base(.33).concat([[.21,.19],[.19,.22],[.0005,.22]])),head.toNonIndexed()])}
+ const MAT={w:new T.MeshStandardMaterial({color:0xeee3cf,roughness:.34,metalness:0}),b:new T.MeshStandardMaterial({color:0x1d1b19,roughness:.3,metalness:.05})};
+ const pg=new T.Group();S.add(pg);
+ const mk=(c,t)=>{const m=new T.Mesh(G[t],MAT[c]);m.castShadow=true;m.receiveShadow=true;m.scale.setScalar(1.14);if(t==='n')m.rotation.y=c==='w'?.5:Math.PI+.5;m.userData={c,t,sq:null};return m};
+ let M={},tw=[],dirty=true,botC='w';
+ function place(m,s){const p=sq2(s);m.position.set(p.x,0,p.z);m.userData.sq=s}
+ function setCam(){const s=botC==='w'?1:-1,el=0.92,C=[];for(const x of [-4.5,4.5])for(const z of [-4.5,4.5])for(const y of [0,-.32,1.2])C.push(new T.Vector3(x,y*(Math.abs(z)<5&&z*s<0?1:1),z));
+  let best=null;cam.clearViewOffset();const R2=[];for(let tz=-1.5;tz<=2.5;tz+=.05)for(let d=10;d<=26;d+=.1){cam.position.set(0,Math.sin(el)*d,(tz+Math.cos(el)*d)*s);cam.lookAt(0,0,tz*s);cam.updateMatrixWorld();cam.updateProjectionMatrix();
+   let ok=true,mnY=9,mxY=-9;for(const v of C){const p=v.clone().project(cam);if(Math.abs(p.x)>.97||p.y>.97||p.y<-.97){ok=false;break}mnY=Math.min(mnY,p.y);mxY=Math.max(mxY,p.y)}
+   if(ok){R2.push({d,tz,sc:Math.abs(mnY+mxY)});break}}
+  const dm=Math.min(...R2.map(o=>o.d));best=R2.filter(o=>o.d<=dm+.5).sort((x,y)=>x.sc-y.sc)[0];const b=best||{d:16,tz:.6};cam.clearViewOffset();cam.position.set(0,Math.sin(el)*b.d,(b.tz+Math.cos(el)*b.d)*s);cam.lookAt(0,0,b.tz*s);cam.updateMatrixWorld();cam.updateProjectionMatrix();
+  let mn=9,mx=-9;for(const v of C){const p=v.clone().project(cam);mn=Math.min(mn,p.y);mx=Math.max(mx,p.y)}const H=1000,c=(mn+mx)/2;cam.setViewOffset(H,H,0,-c*H/2,H,H);cam.updateProjectionMatrix();dirty=true}
+ function resize(){const w=wrap.clientWidth,h=wrap.clientHeight||w;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();setCam()}
+ new ResizeObserver(resize).observe(wrap);resize();
+ function sync(){if(!is3d())return;const live=view===null,P=live?g:posAt(view),hv=g.history({verbose:true}),lst=live?last:(view>0?hv[view-1]:null);
+  const bc2=sqs()[56][1]==='1'?'w':'b';if(bc2!==botC){botC=bc2;drawFrame(botC==='b');ftx.needsUpdate=true;setCam()}
+  const want={};for(const s of ALL){const p=P.get(s);if(p)want[s]=p}
+  const NM={},used=new Set(),todo=[];
+  for(const s in want){const m=M[s],p=want[s];if(m&&m.userData.c===p.color&&m.userData.t===p.type){NM[s]=m;used.add(m)}else todo.push(s)}
+  const free=Object.values(M).filter(m=>!used.has(m));
+  for(const s of todo){const p=want[s];let i=-1;if(lst&&lst.to===s)i=free.findIndex(m=>m.userData.sq===lst.from&&m.userData.c===p.color);if(i<0)i=free.findIndex(m=>m.userData.c===p.color&&m.userData.t===p.type);
+   if(i>=0){const m=free.splice(i,1)[0],fr=m.position.clone();place(m,s);const to=m.position.clone();m.position.copy(fr);tw.push({m,fr,to,t0:performance.now(),d:280,lift:m.userData.t==='n'?.55:.12});NM[s]=m}
+   else{const m=mk(p.color,p.type);place(m,s);pg.add(m);NM[s]=m}}
+  for(const m of free)pg.remove(m);M=NM;
+  const tg=live&&sel?g.moves({square:sel,verbose:true}):[],pk=peek?peekMoves(peek):(live&&pmSel?peekMoves(pmSel):[]);let kc=null;
+  if(P.in_check())for(const s of ALL){const p=P.get(s);if(p&&p.type==='k'&&p.color===P.turn())kc=s}
+  for(const s of ALL){let col=null,op=0;
+   if(lst&&(s===lst.from||s===lst.to)){col=0xd9b23a;op=.42}
+   if(s===sel&&live){col=0xe8c35a;op=.6}
+   if(live&&hintSq&&hintSq.includes(s)){col=0x2f7fd6;op=.4}
+   if(s===peek){col=0x2f7fd6;op=.35}
+   if(live&&pm&&(s===pm.from||s===pm.to)){col=0xdc4632;op=.45}else if(live&&s===pmSel){col=0xdc4632;op=.3}
+   if(s===kc){col=0xe52626;op=.55}
+   const h=hl[s];h.material.opacity=op;if(col!=null)h.material.color.setHex(col);
+   const t=tg.find(m=>m.to===s),pt=pk.find(m=>m.to===s),occ=!!want[s];
+   dots[s].visible=!!(t||pt)&&!occ;rings[s].visible=!!(t||pt)&&occ;const dc=t?0x1a1a1a:0x2f7fd6;dots[s].material.color.setHex(dc);rings[s].material.color.setHex(dc)}
+  dirty=true}
+ function loop(){requestAnimationFrame(loop);if(!is3d())return;const now=performance.now();let act=false;
+  tw=tw.filter(o=>{let k=Math.min(1,(now-o.t0)/o.d);const e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;o.m.position.lerpVectors(o.fr,o.to,e);o.m.position.y=Math.sin(Math.PI*k)*o.lift;act=true;return k<1});
+  if(dirty||act){R.render(S,cam);dirty=false}}
+ loop();
+ const ray=new T.Raycaster(),nd=new T.Vector2();let p0=null;
+ cv.addEventListener('pointerdown',e=>{p0=[e.clientX,e.clientY]});
+ cv.addEventListener('pointerup',e=>{if(!p0||Math.hypot(e.clientX-p0[0],e.clientY-p0[1])>12){p0=null;return}p0=null;const r=cv.getBoundingClientRect();
+  nd.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(nd,cam);let s=null;
+  const hp=ray.intersectObjects(pg.children,false);if(hp.length)s=hp[0].object.userData.sq;
+  else{const hb=ray.intersectObject(board);if(hb.length){const p=hb[0].point,f=Math.floor(p.x+4),rr=Math.floor(4-p.z);if(f>=0&&f<8&&rr>=0&&rr<8)s='abcdefgh'[f]+(rr+1)}}
+  if(s){aud();tapSq(s)}});
+ T3={sync,sqXY:s=>{const p=sq2(s);const v=new T.Vector3(p.x,0,p.z).project(cam);return [(v.x+1)/2,(1-v.y)/2]}};window.__sq3=T3.sqXY;sync();return T3})().catch(e=>{t3p=null;coach('3D taxta bu qurilmada ochilmadi. Oddiy taxtaga qaytdim.');document.documentElement.dataset.brd='wood';try{$('brd').value='wood';localStorage.setItem('brd','wood')}catch(x){}return null});return t3p}
+{const d0=draw;draw=function(){d0();if(is3d()){if(T3)T3.sync();else init3d()}}}
+
 /* ---------- soat ---------- */
 function clkOn(){return $('tc').value!=='0'&&['ai','jang','local','net'].includes(mode)}
 function clkReset(){const [m,i]=($('tc').value||'0').split('+').map(Number);clk={g,w:(m||0)*60000,b:(m||0)*60000,inc:(i||0)*1000,base:(m||0)*60000,run:null,t0:0,flag:null}}
@@ -681,6 +791,7 @@ $('mode').onchange=()=>{if(busy){$('mode').value=mode;return}if(g.history().leng
 modeUI();
 function linkRoom(){const q=new URLSearchParams(location.search).get('o'),h=(location.hash.match(/^#o=([a-z0-9-]{4,12})$/)||[])[1],id=q||h;if(!id||!/^[a-z0-9-]{4,12}$/.test(id))return false;history.replaceState(null,'',location.pathname);if(g.history().length&&!saved&&mode!=='net')saveGame();join(id);return true}
 addEventListener('hashchange',linkRoom);addEventListener('pageshow',e=>{if(e.persisted)linkRoom()});
+if(is3d())init3d();
 if(linkRoom()){}
 else if(mode==='ai'||mode==='jang'){if(g.turn()!==me&&!g.game_over())engineFirst();else if(!g.game_over())analyzePre()}
 }
