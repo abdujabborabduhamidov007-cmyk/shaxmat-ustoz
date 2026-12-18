@@ -268,9 +268,9 @@ function sfx(r,vp){if(r)clkMove(r.color);if(r&&g.in_checkmate()&&r.color!==me&&[
  $('inst').onclick=async()=>{if(!dp)return;dp.prompt();try{await dp.userChoice}catch(e){}dp=null;$('inst').hidden=true};
  addEventListener('appinstalled',()=>{$('inst').hidden=true})}
 {let b='yashil';try{b=localStorage.getItem('brd')||'yashil'}catch(e){}if(![...$('brd').options].some(o=>o.value===b))b='yashil';$('brd').value=b;document.documentElement.dataset.brd=b;$('brd').onchange=()=>{document.documentElement.dataset.brd=$('brd').value;try{localStorage.setItem('brd',$('brd').value)}catch(e){}}}
-let own=false;try{own=localStorage.getItem('own')==='1'}catch(e){}
-function sndMenu(){$('snd').innerHTML='<option value="off">Ovoz: o\'chiq</option><option value="plain">Ovoz: '+(own?'faqat taxta':'yoniq')+'</option>'+(own?Object.entries(PACKS).map(([k,p])=>`<option value="p:${k}">Ovoz: ${p.name}</option>`).join(''):'');
- if(snd==='on')snd=own?'p:'+(PACKS[pack]?pack:'men'):'plain';if(snd.startsWith('p:')&&(!own||!PACKS[snd.slice(2)]))snd=own?'p:men':'plain';$('snd').value=snd;if(snd.startsWith('p:'))pack=snd.slice(2)}
+const PUB=['kontr'];let own=false;try{own=localStorage.getItem('own')==='1'}catch(e){}
+function sndMenu(){$('snd').innerHTML='<option value="off">Ovoz: o\'chiq</option><option value="plain">Ovoz: '+(own?'faqat taxta':'yoniq')+'</option>'+Object.entries(PACKS).filter(([k])=>own||PUB.includes(k)).map(([k,p])=>`<option value="p:${k}">Ovoz: ${p.name}</option>`).join('');
+ if(snd==='on')snd=own?'p:'+(PACKS[pack]?pack:'men'):'plain';if(snd.startsWith('p:')&&(!PACKS[snd.slice(2)]||!(own||PUB.includes(snd.slice(2)))))snd=own?'p:men':'plain';$('snd').value=snd;if(snd.startsWith('p:'))pack=snd.slice(2)}
 sndMenu();
 async function unlock(code){try{const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(code).trim())))].map(x=>x.toString(16).padStart(2,'0')).join('');
  if(h==='9ae7a50947a2e11d12f73bcbac513e004ffba5f72f8f797c57659458a96b4052'){own=true;try{localStorage.setItem('own','1')}catch(e){}snd='p:'+(PACKS[pack]?pack:'men');try{localStorage.setItem('snd',snd)}catch(e){}sndMenu();return true}}catch(e){}return false}
