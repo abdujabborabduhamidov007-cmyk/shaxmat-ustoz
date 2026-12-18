@@ -241,16 +241,17 @@ const PACKS={
  men:{name:'Mening ovozim',ev:{capMinor:['v_mauka','v_yeding','v_ol'],capBig:['v_qoyil'],check:['v_shoh'],mate:['v_qoyil']}},
  elshod:{name:'Elshod aka',ev:{check:['e_qochqor'],capPawn:['e_piyoda'],capMinor:['e_dedim','e_gap2'],capBig:['e_xato'],mate:['e_gapirma','e_xato'],lose:['e_golsan']}},
  xushnud:{name:'Xushnud aka',ev:{}},
+ kontr:{name:'Kontr',by:{p:['k_piyoda'],n:['k_ot'],b:['k_fil'],r:['k_rux'],q:['k_farzin'],k:['k_shoh']},ev:{check:['k_shohber'],mate:['k_mot'],lose:['k_taslim']}},
  muhammad:{name:'Muhammad uka',ev:{}}};
 let pack='men';try{pack=localStorage.getItem('pack')||'men'}catch(e){}
 let ac=null,buf={},snd='on';try{snd=localStorage.getItem('snd')||'on'}catch(e){}
-function aud(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)();for(const k of ['move','capture','notify',...new Set(Object.values(PACKS).flatMap(p=>Object.values(p.ev).flat()))])fetch('sound/'+k+'.mp3').then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b,d=>{buf[k]=d},()=>{})).catch(()=>{})}catch(e){}}if(ac&&ac.state==='suspended')ac.resume();return ac}
+function aud(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)();for(const k of ['move','capture','notify',...new Set(Object.values(PACKS).flatMap(p=>Object.values(p.ev).flat().concat(p.by?Object.values(p.by).flat():[])))])fetch('sound/'+k+'.mp3').then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b,d=>{buf[k]=d},()=>{})).catch(()=>{})}catch(e){}}if(ac&&ac.state==='suspended')ac.resume();return ac}
 function play(k,v,rate){if(snd==='off'||!aud()||!buf[k])return;const s=ac.createBufferSource(),gn=ac.createGain();gn.gain.value=v||1;s.buffer=buf[k];if(rate)s.playbackRate.value=rate;s.connect(gn).connect(ac.destination);s.start()}
 function loseVoice(vp){if(snd==='off')return;const pk=vp&&PACKS[vp]?vp:(snd.startsWith('p:')?pack:null);const l=pk&&PACKS[pk]&&PACKS[pk].ev.lose;if(!l||!l.length)return;const k=l[Math.floor(Math.random()*l.length)];if(buf[k])setTimeout(()=>play(k,1.15),220)}
-let lastV='';function voice(r,vp){if(!r)return;let pk;if(vp){if(snd==='off'||!PACKS[vp])return;pk=vp}else{if(!snd.startsWith('p:')||!(mode==='local'||r.color===me))return;pk=pack}const P=(PACKS[pk]||PACKS.men).ev;let ev=null;
+let lastV='';function voice(r,vp){if(!r)return;let pk;if(vp){if(snd==='off'||!PACKS[vp])return;pk=vp}else{if(!snd.startsWith('p:')||!(mode==='local'||r.color===me))return;pk=pack}const PK=PACKS[pk]||PACKS.men,P=PK.ev;let ev=null;
  if(g.in_checkmate())ev='mate';else if(r.captured&&'qr'.includes(r.captured))ev='capBig';else if(g.in_check())ev='check';else if(r.captured==='p')ev='capPawn';else if(r.captured)ev='capMinor';
- let list=ev?(P[ev]||(ev==='capPawn'?P.capMinor:ev==='mate'?P.capBig:null)):null;if(!list||!list.length)return;
- const c=list.length>1?list.filter(x=>x!==lastV):list,k=c[Math.floor(Math.random()*c.length)];if(buf[k]){lastV=k;setTimeout(()=>play(k,1.15),170)}}
+ let list=ev?(P[ev]||(ev==='capPawn'?P.capMinor:ev==='mate'?P.capBig:null)):null,dl=170;if(PK.by&&r.captured&&ev!=='mate'){list=PK.by[r.piece];dl=0}if(!list||!list.length)return;
+ const c=list.length>1?list.filter(x=>x!==lastV):list,k=c[Math.floor(Math.random()*c.length)];if(buf[k]){lastV=k;setTimeout(()=>play(k,1.15),dl)}}
 function sfx(r,vp){if(r)clkMove(r.color);if(r&&g.in_checkmate()&&r.color!==me&&['ai','jang','net'].includes(mode)&&snd.startsWith('p:')&&(PACKS[pack].ev.lose||[]).length)loseVoice();else voice(r,vp);if(g.game_over())play('notify');else if(g.in_check()){play('move');setTimeout(()=>play('notify',.6),90)}else if(r&&r.captured){play('capture',1.3);play('move',1,.55);setTimeout(()=>play('capture',.5,.7),70)}else play('move')}
 {let dp=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;$('inst').hidden=false});
  $('inst').onclick=async()=>{if(!dp)return;dp.prompt();try{await dp.userChoice}catch(e){}dp=null;$('inst').hidden=true};
