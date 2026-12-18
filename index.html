@@ -18,6 +18,7 @@
 @font-face{font-family:Cormorant;font-weight:700;font-display:swap;src:url(fonts/cormorant-garamond-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:Cormorant;font-weight:700;font-display:swap;src:url(fonts/cormorant-garamond-latin-ext-700-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
 :root{color-scheme:light dark;--bg:light-dark(#F5F0E8,#121110);--ink:light-dark(#1A1A1A,#F5F0E8);--mut:light-dark(#7a6e5e,#b3a58c);--card:light-dark(#FFFCF6,#1c1a17);--line:light-dark(#E6DBC7,#36302a);--lt:#EADDC6;--dk:#B39364;--acc:#C9A96E;--gold:#C9A96E;--blk:#1A1A1A;--ok:#3d8b3d;--bad:#c8402a}
+:root[data-thm=light]{color-scheme:light}:root[data-thm=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{touch-action:manipulation;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
@@ -161,6 +162,7 @@ a{color:var(--gold)}
 <button id="thr">Raqib nima qilmoqchi?</button>
 <button id="undo">Orqaga</button>
 <select id="snd" aria-label="Ovoz"></select>
+<select id="thm" aria-label="Kunduzgi yoki tungi rejim"><option value="auto">Rejim: avto (telefon bo'yicha)</option><option value="light">Rejim: kunduzgi ☀️</option><option value="dark">Rejim: tungi 🌙</option></select>
 <select id="brd" aria-label="Taxta"><option value="yashil">Taxta: standart (yashil)</option><option value="wood">Taxta: yog'och (yumshoq)</option><option value="qum">Taxta: qum (ko'zga yengil)</option><option value="shalfey">Taxta: shalfey (ko'zga yengil)</option><option value="tungi">Taxta: tungi (qorong'ida)</option><option value="tentart">Taxta: Tentart</option><option value="jigar">Taxta: jigarrang</option><option value="kok">Taxta: ko'k</option><option value="kulrang">Taxta: kulrang</option></select>
 </div>
 </div>
@@ -267,6 +269,7 @@ function sfx(r,vp){if(r)clkMove(r.color);if(r&&g.in_checkmate()&&r.color!==me&&[
 {let dp=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;$('inst').hidden=false});
  $('inst').onclick=async()=>{if(!dp)return;dp.prompt();try{await dp.userChoice}catch(e){}dp=null;$('inst').hidden=true};
  addEventListener('appinstalled',()=>{$('inst').hidden=true})}
+{const ap=v=>{const r=document.documentElement;if(v==='auto')delete r.dataset.thm;else r.dataset.thm=v};let t='auto';try{t=localStorage.getItem('thm')||'auto'}catch(e){}if(![...$('thm').options].some(o=>o.value===t))t='auto';$('thm').value=t;ap(t);$('thm').onchange=()=>{ap($('thm').value);try{localStorage.setItem('thm',$('thm').value)}catch(e){}}}
 {let b='yashil';try{b=localStorage.getItem('brd')||'yashil'}catch(e){}if(![...$('brd').options].some(o=>o.value===b))b='yashil';$('brd').value=b;document.documentElement.dataset.brd=b;$('brd').onchange=()=>{document.documentElement.dataset.brd=$('brd').value;try{localStorage.setItem('brd',$('brd').value)}catch(e){}}}
 const PUB=['kontr'];let own=false;try{own=localStorage.getItem('own')==='1'}catch(e){}
 function sndMenu(){$('snd').innerHTML='<option value="off">Ovoz: o\'chiq</option><option value="plain">Ovoz: '+(own?'faqat taxta':'yoniq')+'</option>'+Object.entries(PACKS).filter(([k])=>own||PUB.includes(k)).map(([k,p])=>`<option value="p:${k}">Ovoz: ${p.name}</option>`).join('');
