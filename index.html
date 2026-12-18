@@ -37,6 +37,9 @@ h1{font-family:Cormorant,Georgia,serif;font-size:clamp(30px,4.6vw,44px);line-hei
 #board{position:relative;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));aspect-ratio:1;width:100%;border-radius:6px;overflow:hidden;border:6px solid var(--blk);box-shadow:0 0 0 1.5px var(--gold),0 14px 34px rgb(0 0 0/.28);user-select:none;-webkit-user-select:none}
 .sq{position:relative;aspect-ratio:1;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .l{background:var(--lt)}.d{background:var(--dk)}
+[data-brd=wood] .l{background:#E9CFA2 url(img/wood-l.jpg) var(--bp)/400% 400%}[data-brd=wood] .d{background:#8E5A30 url(img/wood-d.jpg) var(--bp)/400% 400%}
+[data-brd=wood] #board{border:11px solid #4a2c16;border-image:url(img/wood-f.jpg) 60 stretch;box-shadow:0 0 0 1px #2a170a,0 16px 36px rgb(0 0 0/.35)}[data-brd=wood] .d .co{color:rgb(255 240 215/.7)}[data-brd=wood] .l .co{color:rgb(80 45 20/.6)}
+[data-brd=jigar]{--lt:#f0d9b5;--dk:#b58863}[data-brd=yashil]{--lt:#eeeed2;--dk:#769656}[data-brd=kok]{--lt:#dee3e6;--dk:#8ca2ad}[data-brd=kulrang]{--lt:#e8e6e1;--dk:#9b9890}
 .sq.sel{background:#E9D49A}.sq.last{box-shadow:inset 0 0 0 999px rgb(201 169 110/.5)}.sq.chk{box-shadow:inset 0 0 22px 6px #e5262699}
 .sq.hn::before{content:"";position:absolute;inset:0;border:4px solid #2f7fd6;background:rgb(47 127 214/.25);z-index:1;pointer-events:none}
 .sq.pk{box-shadow:inset 0 0 0 999px rgb(47 127 214/.35)}
@@ -157,6 +160,7 @@ a{color:var(--gold)}
 <button id="thr">Raqib nima qilmoqchi?</button>
 <button id="undo">Orqaga</button>
 <select id="snd" aria-label="Ovoz"></select>
+<select id="brd" aria-label="Taxta"><option value="wood">Taxta: yog'och</option><option value="tentart">Taxta: Tentart</option><option value="jigar">Taxta: jigarrang</option><option value="yashil">Taxta: yashil</option><option value="kok">Taxta: ko'k</option><option value="kulrang">Taxta: kulrang</option></select>
 </div>
 </div>
 <aside>
@@ -262,6 +266,7 @@ function sfx(r,vp){if(r)clkMove(r.color);if(r&&g.in_checkmate()&&r.color!==me&&[
 {let dp=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;$('inst').hidden=false});
  $('inst').onclick=async()=>{if(!dp)return;dp.prompt();try{await dp.userChoice}catch(e){}dp=null;$('inst').hidden=true};
  addEventListener('appinstalled',()=>{$('inst').hidden=true})}
+{let b='wood';try{b=localStorage.getItem('brd')||'wood'}catch(e){}if(![...$('brd').options].some(o=>o.value===b))b='wood';$('brd').value=b;document.documentElement.dataset.brd=b;$('brd').onchange=()=>{document.documentElement.dataset.brd=$('brd').value;try{localStorage.setItem('brd',$('brd').value)}catch(e){}}}
 let own=false;try{own=localStorage.getItem('own')==='1'}catch(e){}
 function sndMenu(){$('snd').innerHTML='<option value="off">Ovoz: o\'chiq</option><option value="plain">Ovoz: '+(own?'faqat taxta':'yoniq')+'</option>'+(own?Object.entries(PACKS).map(([k,p])=>`<option value="p:${k}">Ovoz: ${p.name}</option>`).join(''):'');
  if(snd==='on')snd=own?'p:'+(PACKS[pack]?pack:'men'):'plain';if(snd.startsWith('p:')&&(!own||!PACKS[snd.slice(2)]))snd=own?'p:men':'plain';$('snd').value=snd;if(snd.startsWith('p:'))pack=snd.slice(2)}
@@ -301,7 +306,7 @@ function draw(){
  $('board').innerHTML=sqs().map((s,i)=>{const p=P.get(s),f=s.charCodeAt(0)-97,rk=+s[1],dark=(f+rk)%2===0,t=tg.find(m=>m.to===s),pt=pk.find(m=>m.to===s);
   let cl='sq '+(dark?'d':'l');if(s===sel&&live)cl+=' sel';if(lst&&(s===lst.from||s===lst.to))cl+=' last';if(s===kc)cl+=' chk';if(live&&hintSq&&hintSq.includes(s))cl+=' hn';if(t)cl+=' tg'+(p?' cap':'');else if(pt)cl+=' pt'+(p?' cap':'');if(s===peek)cl+=' pk';if(live&&pm&&(s===pm.from||s===pm.to))cl+=' pm';else if(live&&s===pmSel)cl+=' pms';
   const pc=p?`<svg class="pc${mode==='local'&&p.color!==botC?' rot':''}" viewBox="0 0 45 45"><use href="#${p.color}${p.type.toUpperCase()}"/></svg>`:'';const bd=p&&p.type==='k'?badge(p.color,P):'';if(bd.includes('rbub'))cl+=' rz'+(i<8?' rlow':'')+(i%8<2?' rl':i%8>5?' rr':'');
-  return `<div class="${cl}" data-s="${s}" role="gridcell" aria-label="${s}">${pc}${bd}${i%8===0?`<span class="co r">${rk}</span>`:''}${i>=56?`<span class="co f">${s[0]}</span>`:''}</div>`}).join('');
+  return `<div class="${cl}" style="--bp:${(i*37+11)%100}% ${(i*61+23)%100}%" data-s="${s}" role="gridcell" aria-label="${s}">${pc}${bd}${i%8===0?`<span class="co r">${rk}</span>`:''}${i>=56?`<span class="co f">${s[0]}</span>`:''}</div>`}).join('');
  const h=g.history(),cur=live?-1:(arrows.length?view:view-1);let m='';
  const sp=i=>i<h.length?`<span data-p="${i}" class="${marks[i]?'x':''}${i===cur?' cur':''}">${h[i]}${marks[i]||''}</span>`:'<span></span>';
  for(let i=0;i<h.length;i+=2){m+=`<span>${i/2+1}.</span>${sp(i)}${sp(i+1)}`}
