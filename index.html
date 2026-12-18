@@ -41,7 +41,7 @@ h1{font-family:Cormorant,Georgia,serif;font-size:clamp(30px,4.6vw,44px);line-hei
 [data-brd=wood] .l{background:#D9C3A3 url(img/wood-l.jpg) var(--bp)/400% 400%}[data-brd=wood] .d{background:#9C7A58 url(img/wood-d.jpg) var(--bp)/400% 400%}
 [data-brd=wood] #board{border:11px solid #4a2c16;border-image:url(img/wood-f.jpg) 60 stretch;box-shadow:0 0 0 1px #2a170a,0 16px 36px rgb(0 0 0/.35)}[data-brd=wood] .d .co{color:rgb(255 245 230/.6)}[data-brd=wood] .l .co{color:rgb(80 55 30/.55)}
 [data-brd=qum]{--lt:#DCC9B2;--dk:#AA8E70}[data-brd=shalfey]{--lt:#CFD0BC;--dk:#8A9B80}[data-brd=tungi]{--lt:#9B8F81;--dk:#786858}[data-brd=tungi] .co{color:rgb(255 255 255/.45)}
-#c3d{position:absolute;inset:0;width:100%;height:100%;display:none;z-index:8;touch-action:manipulation;cursor:pointer}[data-brd="3d"] #c3d{display:block}[data-brd="3d"] #board{visibility:hidden}[data-brd="3d"] #arr,[data-brd="3d"] #fx{display:none}
+#c3d{position:absolute;inset:0;width:100%;height:100%;display:none;z-index:8;touch-action:none;cursor:grab}#r3d{position:absolute;right:8px;top:8px;z-index:9;min-height:34px;padding:0 12px;font-size:14px;font-weight:700;background:rgb(26 26 26/.75);color:#C9A96E;border:1px solid #C9A96E;border-radius:99px}#r3d[hidden]{display:none}[data-brd="3d"] #c3d{display:block}[data-brd="3d"] #board{visibility:hidden}[data-brd="3d"] #arr,[data-brd="3d"] #fx{display:none}
 [data-brd=jigar]{--lt:#f0d9b5;--dk:#b58863}[data-brd=yashil]{--lt:#eeeed2;--dk:#769656}[data-brd=kok]{--lt:#dee3e6;--dk:#8ca2ad}[data-brd=kulrang]{--lt:#e8e6e1;--dk:#9b9890}
 .sq.sel{background:#E9D49A}.sq.last{box-shadow:inset 0 0 0 999px rgb(201 169 110/.5)}.sq.chk{box-shadow:inset 0 0 22px 6px #e5262699}
 .sq.hn::before{content:"";position:absolute;inset:0;border:4px solid #2f7fd6;background:rgb(47 127 214/.25);z-index:1;pointer-events:none}
@@ -484,10 +484,10 @@ function init3d(){if(T3)return Promise.resolve(T3);if(t3p)return t3p;t3p=(async(
  const T=await import('./three3d.js');
  const wrap=document.querySelector('.bw'),cv=document.createElement('canvas');cv.id='c3d';wrap.appendChild(cv);
  const R=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true,powerPreference:'high-performance'});
- R.setPixelRatio(Math.min(devicePixelRatio||1,2));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.outputColorSpace=T.SRGBColorSpace;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.0;
+ R.setPixelRatio(Math.min(devicePixelRatio||1,2.5));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.outputColorSpace=T.SRGBColorSpace;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=.92;
  const S=new T.Scene(),cam=new T.PerspectiveCamera(30,1,0.1,100);
- S.add(new T.HemisphereLight(0xfff3e2,0x2b2016,1.15));
- const sun=new T.DirectionalLight(0xfff6ea,2.4);sun.position.set(-3.5,11,5.5);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+ S.add(new T.HemisphereLight(0xfff3e2,0x2b2016,1.0));
+ const sun=new T.DirectionalLight(0xfff6ea,2.1);sun.position.set(-3.5,11,5.5);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
  Object.assign(sun.shadow.camera,{left:-6,right:6,top:6,bottom:-6,near:1,far:30});sun.shadow.bias=-0.0006;sun.shadow.normalBias=0.02;S.add(sun);
  const rim=new T.DirectionalLight(0xffe8c8,0.9);rim.position.set(4,6,-7);S.add(rim);
  const img=src=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src});
@@ -497,7 +497,7 @@ function init3d(){if(T3)return Promise.resolve(T3);if(t3p)return t3p;t3p=(async(
  for(let row=0;row<8;row++)for(let f=0;f<8;f++){const rk=8-row,dark=(f+rk)%2===1,im=dark?wd:wl,i=row*8+f;
   if(im){const sx=(i*137)%(im.width-200),sy=(i*211)%(im.height-200);bx.drawImage(im,sx,sy,200,200,f*q,row*q,q,q)}else{bx.fillStyle=dark?'#9C7A58':'#D9C3A3';bx.fillRect(f*q,row*q,q,q)}}
  const btx=new T.CanvasTexture(bc);btx.colorSpace=T.SRGBColorSpace;btx.anisotropy=4;
- const board=new T.Mesh(new T.PlaneGeometry(8,8),new T.MeshStandardMaterial({map:btx,roughness:.55}));board.rotation.x=-Math.PI/2;board.position.y=.002;board.receiveShadow=true;S.add(board);
+ const board=new T.Mesh(new T.PlaneGeometry(8,8),new T.MeshStandardMaterial({map:btx,roughness:.5,envMapIntensity:.22}));board.rotation.x=-Math.PI/2;board.position.y=.002;board.receiveShadow=true;S.add(board);
  // ramka va harflar
  const fc=document.createElement('canvas');fc.width=fc.height=1152;const fx=fc.getContext('2d');
  if(wf)fx.drawImage(wf,0,0,1152,1152);else{fx.fillStyle='#4a2c16';fx.fillRect(0,0,1152,1152)}
@@ -507,7 +507,7 @@ function init3d(){if(T3)return Promise.resolve(T3);if(t3p)return t3p;t3p=(async(
   for(let i=0;i<8;i++){const c=64+128*i+64;lab('abcdefgh'[i],c,1152-32);lab('abcdefgh'[i],c,32);lab(String(8-i),32,c);lab(String(8-i),1152-32,c)}}
  drawFrame(false);
  const ftx=new T.CanvasTexture(fc);ftx.colorSpace=T.SRGBColorSpace;
- const fmat=new T.MeshStandardMaterial({map:ftx,roughness:.5}),side=new T.MeshStandardMaterial({color:0x3a2312,roughness:.6});
+ const fmat=new T.MeshStandardMaterial({map:ftx,roughness:.45,envMapIntensity:.25}),side=new T.MeshStandardMaterial({color:0x3a2312,roughness:.6,envMapIntensity:.25});
  const frame=new T.Mesh(new T.BoxGeometry(9,.32,9),[side,side,fmat,side,side,side]);frame.position.y=-.16;frame.receiveShadow=true;S.add(frame);
  // belgilash qatlamlari
  const hl={},dots={},rings={},sq2=s=>({x:s.charCodeAt(0)-97-3.5,z:3.5-(+s[1]-1)});
@@ -518,39 +518,48 @@ function init3d(){if(T3)return Promise.resolve(T3);if(t3p)return t3p;t3p=(async(
   const r=new T.Mesh(rg,new T.MeshBasicMaterial({color:0x1a1a1a,transparent:true,opacity:.35,depthWrite:false}));r.rotation.x=-Math.PI/2;r.position.set(p.x,.009,p.z);r.visible=false;S.add(r);rings[s]=r}
  // donalar (Staunton uslubida)
  const V2=(x,y)=>new T.Vector2(x,y);
+ const smooth=(pts,n)=>new T.SplineCurve(pts.map(([x,y])=>V2(x,y))).getPoints(n).map(v=>[Math.max(.0005,v.x),v.y]);
  const arc=(cy,rx,ry,a0,a1,n)=>{const o=[];for(let i=0;i<=n;i++){const a=a0+(a1-a0)*i/n;o.push([Math.max(.0005,rx*Math.cos(a)),cy+ry*Math.sin(a)])}return o};
- const base=r=>[[0,0],[r,0],[r,.045],[r*.93,.07],[r*.96,.095],[r*.84,.125],[r*.66,.15]];
- const lathe=pts=>new T.LatheGeometry(pts.map(([x,y])=>V2(x,y)),40).toNonIndexed();
+ const base=r=>[[.0005,0],[r,0],[r,.04],[r*.97,.06],[r*.9,.072],[r*.93,.095],[r*.86,.12],[r*.72,.145],[r*.6,.17]];
+ const lathe=pts=>new T.LatheGeometry(pts.map(([x,y])=>V2(x,y)),64).toNonIndexed();
  const at=(geo,x,y,z)=>{geo.translate(x,y,z);return geo.toNonIndexed()};
- const merge=a=>{const g=T.mergeGeometries(a.map(x=>{const n=x.index?x.toNonIndexed():x;['uv1','uv2'].forEach(k=>n.deleteAttribute&&n.getAttribute(k)&&n.deleteAttribute(k));return n}));g.computeVertexNormals();return g};
+ const merge=a=>{const g=T.mergeGeometries(a.map(x=>{const n=x.index?x.toNonIndexed():x;for(const k of Object.keys(n.attributes))if(!['position','normal','uv'].includes(k))n.deleteAttribute(k);return n}));return g};
  const G={};
- G.p=merge([lathe(base(.3).concat([[.14,.21],[.105,.33],[.17,.355],[.17,.375],[.1,.395]],arc(.49,.12,.12,-1.05,Math.PI/2,12)))]);
- {const parts=[lathe(base(.33).concat([[.2,.21],[.18,.5],[.255,.54],[.255,.6],[.26,.7],[.205,.7],[.205,.645],[0,.645]]))];
-  for(let i=0;i<6;i++){const a=i/6*Math.PI*2,b=new T.BoxGeometry(.1,.08,.075);b.rotateY(-a);parts.push(at(b,Math.cos(a)*.23,.74,Math.sin(a)*.23))}G.r=merge(parts)}
- G.b=merge([lathe(base(.31).concat([[.15,.21],[.1,.47],[.18,.5],[.18,.52],[.1,.55]],arc(.69,.135,.17,-1.2,Math.PI/2,14))),at(new T.SphereGeometry(.045,14,10),0,.885,0)]);
- {const parts=[lathe(base(.35).concat([[.18,.23],[.12,.6],[.22,.64],[.22,.665],[.13,.69],[.17,.8],[.235,.88],[.21,.9],[.12,.9],[.09,.93],[.0005,.95]]))];
-  for(let i=0;i<9;i++){const a=i/9*Math.PI*2;parts.push(at(new T.SphereGeometry(.034,10,8),Math.cos(a)*.215,.905,Math.sin(a)*.215))}
-  parts.push(at(new T.SphereGeometry(.06,16,12),0,1.0,0));G.q=merge(parts)}
- {const tor=new T.TorusGeometry(.07,.024,12,28);const parts=[lathe(base(.36).concat([[.19,.23],[.13,.64],[.23,.68],[.23,.705],[.14,.73],[.2,.9],[.225,.94],[.15,.97],[.0005,.98]])),at(new T.CylinderGeometry(.03,.04,.07,14),0,1.01,0),at(tor,0,1.115,0)];G.k=merge(parts)}
- {const sh=new T.Shape();const P=[[-.2,.19],[.19,.19],[.17,.3],[.08,.42],[.035,.5],[.2,.555],[.29,.6],[.31,.66],[.27,.71],[.15,.76],[.07,.84],[.01,.92],[-.04,.85],[-.09,.88],[-.13,.81],[-.2,.72],[-.245,.56],[-.245,.38]];
-  sh.moveTo(P[0][0],P[0][1]);for(const [x,y] of P.slice(1))sh.lineTo(x,y);sh.closePath();
-  const head=new T.ExtrudeGeometry(sh,{depth:.17,bevelEnabled:true,bevelThickness:.035,bevelSize:.03,bevelSegments:3,curveSegments:4});head.translate(0,0,-.085);
-  G.n=merge([lathe(base(.33).concat([[.21,.19],[.19,.22],[.0005,.22]])),head.toNonIndexed()])}
- const MAT={w:new T.MeshStandardMaterial({color:0xeee3cf,roughness:.34,metalness:0}),b:new T.MeshStandardMaterial({color:0x1d1b19,roughness:.3,metalness:.05})};
+ G.p=merge([lathe(base(.3).concat(smooth([[.17,.19],[.13,.26],[.105,.33],[.115,.35],[.175,.365],[.175,.385],[.11,.4]],18),arc(.5,.125,.125,-1.05,Math.PI/2,18)))]);
+ {const parts=[lathe(base(.33).concat(smooth([[.2,.19],[.19,.3],[.175,.45],[.18,.52],[.25,.55]],18),[[.255,.6],[.27,.62],[.27,.76],[.215,.76],[.215,.7],[.0005,.7]]))];
+  for(let i=0;i<5;i++){const a=i/5*Math.PI*2+.3,b=new T.BoxGeometry(.11,.075,.06);b.rotateY(-a);parts.push(at(b,Math.cos(a)*.243,.795,Math.sin(a)*.243))}G.r=merge(parts)}
+ G.b=merge([lathe(base(.31).concat(smooth([[.17,.19],[.13,.3],[.1,.45],[.1,.5],[.175,.53],[.175,.55],[.1,.575]],20),arc(.74,.14,.185,-1.25,Math.PI/2,22))),at(new T.SphereGeometry(.05,20,14),0,.945,0)]);
+ {const parts=[lathe(base(.35).concat(smooth([[.19,.19],[.15,.3],[.115,.5],[.12,.62],[.23,.665],[.23,.69],[.13,.715],[.16,.8],[.22,.88],[.245,.92]],28),[[.22,.935],[.13,.935],[.1,.965],[.0005,.985]]))];
+  for(let i=0;i<10;i++){const a=i/10*Math.PI*2;parts.push(at(new T.SphereGeometry(.033,12,10),Math.cos(a)*.225,.945,Math.sin(a)*.225))}
+  parts.push(at(new T.SphereGeometry(.065,20,14),0,1.04,0));G.q=merge(parts)}
+ {const parts=[lathe(base(.36).concat(smooth([[.2,.19],[.155,.3],[.12,.55],[.13,.66],[.24,.705],[.24,.73],[.14,.755],[.17,.85],[.225,.95],[.235,.98]],28),[[.15,1.0],[.0005,1.01]])),at(new T.CylinderGeometry(.035,.05,.08,20),0,1.045,0),at(new T.TorusGeometry(.075,.026,16,36),0,1.16,0)];G.k=merge(parts)}
+ {const sh=new T.Shape();sh.moveTo(-.2,.19);sh.lineTo(.2,.19);sh.quadraticCurveTo(.23,.32,.1,.42);sh.quadraticCurveTo(.05,.47,.16,.53);sh.quadraticCurveTo(.3,.56,.33,.63);sh.quadraticCurveTo(.355,.7,.27,.735);
+  sh.quadraticCurveTo(.17,.76,.12,.83);sh.quadraticCurveTo(.08,.9,.035,.96);sh.lineTo(-.005,.87);sh.quadraticCurveTo(-.05,.92,-.085,.9);sh.quadraticCurveTo(-.2,.8,-.24,.62);sh.quadraticCurveTo(-.28,.42,-.2,.19);
+  const head=new T.ExtrudeGeometry(sh,{depth:.15,bevelEnabled:true,bevelThickness:.055,bevelSize:.045,bevelSegments:6,curveSegments:14});head.translate(0,0,-.075);
+  G.n=merge([lathe(base(.33).concat([[.21,.19],[.19,.215],[.0005,.215]])),head.toNonIndexed()])}
+ for(const k in G)G[k].computeVertexNormals();
+ const pm2=new T.PMREMGenerator(R),env=pm2.fromScene(new T.RoomEnvironment(),.04).texture;
+ const MAT={w:new T.MeshPhysicalMaterial({color:0xe3d6bf,roughness:.38,metalness:0,clearcoat:.45,clearcoatRoughness:.25,envMap:env,envMapIntensity:.22}),b:new T.MeshPhysicalMaterial({color:0x151311,roughness:.22,metalness:0,clearcoat:1,clearcoatRoughness:.1,envMap:env,envMapIntensity:.75})};
  const pg=new T.Group();S.add(pg);
  const mk=(c,t)=>{const m=new T.Mesh(G[t],MAT[c]);m.castShadow=true;m.receiveShadow=true;m.scale.setScalar(1.14);if(t==='n')m.rotation.y=c==='w'?.5:Math.PI+.5;m.userData={c,t,sq:null};return m};
- let M={},tw=[],dirty=true,botC='w';
+ let M={},tw=[],dirty=true,botC='w',fit={d:16,tz:.6,el:.92,c:0},orb={az:0,el:null,z:1};
  function place(m,s){const p=sq2(s);m.position.set(p.x,0,p.z);m.userData.sq=s}
- function setCam(){const s=botC==='w'?1:-1,el=0.92,C=[];for(const x of [-4.5,4.5])for(const z of [-4.5,4.5])for(const y of [0,-.32,1.2])C.push(new T.Vector3(x,y*(Math.abs(z)<5&&z*s<0?1:1),z));
-  let best=null;cam.clearViewOffset();const R2=[];for(let tz=-1.5;tz<=2.5;tz+=.05)for(let d=10;d<=26;d+=.1){cam.position.set(0,Math.sin(el)*d,(tz+Math.cos(el)*d)*s);cam.lookAt(0,0,tz*s);cam.updateMatrixWorld();cam.updateProjectionMatrix();
+ function setCam(){const s=botC==='w'?1:-1,el=0.92,C=[];for(const x of [-4.5,4.5])for(const z of [-4.5,4.5])for(const y of [0,-.32,1.25])C.push(new T.Vector3(x,y,z));
+  cam.clearViewOffset();const R2=[];for(let tz=-1.5;tz<=2.5;tz+=.05)for(let d=10;d<=26;d+=.1){cam.position.set(0,Math.sin(el)*d,(tz+Math.cos(el)*d)*s);cam.lookAt(0,0,tz*s);cam.updateMatrixWorld();cam.updateProjectionMatrix();
    let ok=true,mnY=9,mxY=-9;for(const v of C){const p=v.clone().project(cam);if(Math.abs(p.x)>.97||p.y>.97||p.y<-.97){ok=false;break}mnY=Math.min(mnY,p.y);mxY=Math.max(mxY,p.y)}
    if(ok){R2.push({d,tz,sc:Math.abs(mnY+mxY)});break}}
-  const dm=Math.min(...R2.map(o=>o.d));best=R2.filter(o=>o.d<=dm+.5).sort((x,y)=>x.sc-y.sc)[0];const b=best||{d:16,tz:.6};cam.clearViewOffset();cam.position.set(0,Math.sin(el)*b.d,(b.tz+Math.cos(el)*b.d)*s);cam.lookAt(0,0,b.tz*s);cam.updateMatrixWorld();cam.updateProjectionMatrix();
-  let mn=9,mx=-9;for(const v of C){const p=v.clone().project(cam);mn=Math.min(mn,p.y);mx=Math.max(mx,p.y)}const H=1000,c=(mn+mx)/2;cam.setViewOffset(H,H,0,-c*H/2,H,H);cam.updateProjectionMatrix();dirty=true}
+  const dm=Math.min(...R2.map(o=>o.d)),b=R2.filter(o=>o.d<=dm+.5).sort((x,y)=>x.sc-y.sc)[0]||{d:16,tz:.6};
+  cam.position.set(0,Math.sin(el)*b.d,(b.tz+Math.cos(el)*b.d)*s);cam.lookAt(0,0,b.tz*s);cam.updateMatrixWorld();cam.updateProjectionMatrix();
+  let mn=9,mx=-9;for(const v of C){const p=v.clone().project(cam);mn=Math.min(mn,p.y);mx=Math.max(mx,p.y)}fit={d:b.d,tz:b.tz,el,c:(mn+mx)/2};applyCam()}
+ function applyCam(){const s=botC==='w'?1:-1,el=orb.el==null?fit.el:orb.el,d=fit.d*orb.z,az=orb.az+(s<0?Math.PI:0),tz=fit.tz*s*(orb.az||orb.el!=null?Math.cos(orb.az):1);
+  const tgt=new T.Vector3(fit.tz*Math.sin(az),0,fit.tz*Math.cos(az));
+  cam.clearViewOffset();cam.position.set(tgt.x+d*Math.cos(el)*Math.sin(az),d*Math.sin(el),tgt.z+d*Math.cos(el)*Math.cos(az));cam.lookAt(tgt);
+  const H=1000;cam.setViewOffset(H,H,0,-fit.c*H/2,H,H);cam.updateProjectionMatrix();dirty=true;$('r3d').hidden=!(orb.az||orb.el!=null||orb.z!==1)}
  function resize(){const w=wrap.clientWidth,h=wrap.clientHeight||w;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();setCam()}
+ const rb=document.createElement('button');rb.id='r3d';rb.hidden=true;rb.textContent='⟲ Joyiga';rb.onclick=()=>{orb={az:0,el:null,z:1};applyCam()};wrap.appendChild(rb);
  new ResizeObserver(resize).observe(wrap);resize();
  function sync(){if(!is3d())return;const live=view===null,P=live?g:posAt(view),hv=g.history({verbose:true}),lst=live?last:(view>0?hv[view-1]:null);
-  const bc2=sqs()[56][1]==='1'?'w':'b';if(bc2!==botC){botC=bc2;drawFrame(botC==='b');ftx.needsUpdate=true;setCam()}
+  const bc2=sqs()[56][1]==='1'?'w':'b';if(bc2!==botC){botC=bc2;drawFrame(botC==='b');ftx.needsUpdate=true;orb={az:0,el:null,z:1};setCam()}
   const want={};for(const s of ALL){const p=P.get(s);if(p)want[s]=p}
   const NM={},used=new Set(),todo=[];
   for(const s in want){const m=M[s],p=want[s];if(m&&m.userData.c===p.color&&m.userData.t===p.type){NM[s]=m;used.add(m)}else todo.push(s)}
@@ -576,13 +585,19 @@ function init3d(){if(T3)return Promise.resolve(T3);if(t3p)return t3p;t3p=(async(
   tw=tw.filter(o=>{let k=Math.min(1,(now-o.t0)/o.d);const e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;o.m.position.lerpVectors(o.fr,o.to,e);o.m.position.y=Math.sin(Math.PI*k)*o.lift;act=true;return k<1});
   if(dirty||act){R.render(S,cam);dirty=false}}
  loop();
- const ray=new T.Raycaster(),nd=new T.Vector2();let p0=null;
- cv.addEventListener('pointerdown',e=>{p0=[e.clientX,e.clientY]});
- cv.addEventListener('pointerup',e=>{if(!p0||Math.hypot(e.clientX-p0[0],e.clientY-p0[1])>12){p0=null;return}p0=null;const r=cv.getBoundingClientRect();
-  nd.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(nd,cam);let s=null;
+ const ray=new T.Raycaster(),nd=new T.Vector2(),pts=new Map();let p0=null,drg=false,pinch=null;
+ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===1){p0=[e.clientX,e.clientY];drg=false}else if(pts.size===2){const [a,b]=[...pts.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),z:orb.z};drg=true}});
+ cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const pv=pts.get(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pts.size===2&&pinch){const [a,b]=[...pts.values()];orb.z=Math.min(1.7,Math.max(.55,pinch.z*pinch.d/Math.max(20,Math.hypot(a[0]-b[0],a[1]-b[1]))));applyCam();return}
+  if(!p0)return;if(!drg&&Math.hypot(e.clientX-p0[0],e.clientY-p0[1])>10)drg=true;
+  if(drg){const dx=e.clientX-pv[0],dy=e.clientY-pv[1];orb.az-=dx*.009;orb.el=Math.min(1.5,Math.max(.3,(orb.el==null?fit.el:orb.el)+dy*.006));applyCam()}});
+ const up=e=>{const had=pts.has(e.pointerId);pts.delete(e.pointerId);if(pts.size<2)pinch=null;if(!had||pts.size)return;const was=drg;drg=false;const st=p0;p0=null;if(was||!st)return;
+  const r=cv.getBoundingClientRect();nd.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(nd,cam);let s=null;
   const hp=ray.intersectObjects(pg.children,false);if(hp.length)s=hp[0].object.userData.sq;
   else{const hb=ray.intersectObject(board);if(hb.length){const p=hb[0].point,f=Math.floor(p.x+4),rr=Math.floor(4-p.z);if(f>=0&&f<8&&rr>=0&&rr<8)s='abcdefgh'[f]+(rr+1)}}
-  if(s){aud();tapSq(s)}});
+  if(s){aud();tapSq(s)}};
+ cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>{pts.delete(e.pointerId);pinch=null;drg=false;p0=null});
+ cv.addEventListener('wheel',e=>{e.preventDefault();orb.z=Math.min(1.7,Math.max(.55,orb.z*(1+Math.sign(e.deltaY)*.08)));applyCam()},{passive:false});
  T3={sync,sqXY:s=>{const p=sq2(s);const v=new T.Vector3(p.x,0,p.z).project(cam);return [(v.x+1)/2,(1-v.y)/2]}};window.__sq3=T3.sqXY;sync();return T3})().catch(e=>{t3p=null;coach('3D taxta bu qurilmada ochilmadi. Oddiy taxtaga qaytdim.');document.documentElement.dataset.brd='wood';try{$('brd').value='wood';localStorage.setItem('brd','wood')}catch(x){}return null});return t3p}
 {const d0=draw;draw=function(){d0();if(is3d()){if(T3)T3.sync();else init3d()}}}
 
