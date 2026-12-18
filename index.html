@@ -62,7 +62,9 @@ h1{font-size:clamp(24px,4vw,38px);line-height:1.05;margin:4px 0 10px;font-weight
 .flash{position:absolute;background:rgb(255 70 30/.45);animation:flash .45s ease-out forwards}
 @keyframes flash{from{opacity:1}to{opacity:0}}
 .badge{position:absolute;top:2%;right:2%;width:38%;height:38%;border-radius:50%;display:grid;place-items:center;z-index:5;font-weight:900;font-size:min(4.2vw,22px);color:#fff;box-shadow:0 2px 6px rgb(0 0 0/.4);animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
-.badge.mate{background:#d23b2b}.badge.win{background:#2f9e44}.badge.draw{background:#7a7a7a}
+.badge.mate{background:#d23b2b}
+.sq.rz{z-index:30;overflow:visible}.rbub{position:absolute;bottom:104%;left:50%;transform:translateX(-50%);white-space:nowrap;background:#d23b2b;color:#fff;padding:7px 11px;border-radius:10px;font-weight:800;font-size:min(3.8vw,16px);box-shadow:0 3px 10px rgb(0 0 0/.35);z-index:31;animation:pop .4s cubic-bezier(.3,1.6,.5,1);pointer-events:none}.rbub:after{content:'';position:absolute;top:100%;left:50%;margin-left:-7px;border:7px solid transparent;border-top-color:#d23b2b}
+.sq.rlow .rbub{bottom:auto;top:104%}.sq.rlow .rbub:after{top:auto;bottom:100%;border-top-color:transparent;border-bottom-color:#d23b2b}.sq.rl .rbub{left:0;transform:none}.sq.rl .rbub:after{left:20px}.sq.rr .rbub{left:auto;right:0;transform:none}.sq.rr .rbub:after{left:auto;right:13px}.badge.win{background:#2f9e44}.badge.draw{background:#7a7a7a}
 .badge svg{width:62%;height:62%}
 @keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
 #scn:not([hidden]){display:flex}
@@ -266,7 +268,8 @@ $('snd').onchange=()=>{snd=$('snd').value;if(snd.startsWith('p:'))pack=snd.slice
 function sqs(){return me==='w'?ALL:[...ALL].reverse()}
 
 const FLAG='<svg viewBox="0 0 24 24" fill="#fff"><path d="M5 2h2v20H5zM8 3h11l-3 4.5L19 12H8z"/></svg>';
-function badge(c,P){P=P||g;if(P.in_checkmate())return P.turn()===c?'<span class="badge mate" title="Mot">#</span>':`<span class="badge win" title="G‘olib">${FLAG}</span>`;
+let rsg=null;function resignFx(c){rsg={g,c};draw()}
+function badge(c,P){P=P||g;if(P===g&&rsg&&rsg.g===g){if(rsg.c===c)return `<span class="badge mate" title="Taslim">${FLAG}</span><span class="rbub">Taslim bo\u2018ldim, chiqib keting!</span>`;return `<span class="badge win" title="G\u2018olib">${FLAG}</span>`}if(P.in_checkmate())return P.turn()===c?'<span class="badge mate" title="Mot">#</span>':`<span class="badge win" title="G‘olib">${FLAG}</span>`;
  if(P.in_stalemate()||P.in_draw()||P.in_threefold_repetition())return '<span class="badge draw" title="Durang">½</span>';return ''}
 function material(P){P=P||g;const cnt={w:{p:0,n:0,b:0,r:0,q:0},b:{p:0,n:0,b:0,r:0,q:0}};for(const s of ALL){const p=P.get(s);if(p&&p.type!=='k')cnt[p.color][p.type]++}
  const start={p:8,n:2,b:2,r:2,q:1},sc=c=>Object.keys(start).reduce((t,k)=>t+cnt[c][k]*V[k],0),dw=sc('w')-sc('b');
@@ -290,7 +293,7 @@ function draw(){
  const botC=sqs()[56][1]==='1'?'w':'b';
  $('board').innerHTML=sqs().map((s,i)=>{const p=P.get(s),f=s.charCodeAt(0)-97,rk=+s[1],dark=(f+rk)%2===0,t=tg.find(m=>m.to===s),pt=pk.find(m=>m.to===s);
   let cl='sq '+(dark?'d':'l');if(s===sel&&live)cl+=' sel';if(lst&&(s===lst.from||s===lst.to))cl+=' last';if(s===kc)cl+=' chk';if(live&&hintSq&&hintSq.includes(s))cl+=' hn';if(t)cl+=' tg'+(p?' cap':'');else if(pt)cl+=' pt'+(p?' cap':'');if(s===peek)cl+=' pk';if(live&&pm&&(s===pm.from||s===pm.to))cl+=' pm';else if(live&&s===pmSel)cl+=' pms';
-  const pc=p?`<svg class="pc${mode==='local'&&p.color!==botC?' rot':''}" viewBox="0 0 45 45"><use href="#${p.color}${p.type.toUpperCase()}"/></svg>`:'';const bd=p&&p.type==='k'?badge(p.color,P):'';
+  const pc=p?`<svg class="pc${mode==='local'&&p.color!==botC?' rot':''}" viewBox="0 0 45 45"><use href="#${p.color}${p.type.toUpperCase()}"/></svg>`:'';const bd=p&&p.type==='k'?badge(p.color,P):'';if(bd.includes('rbub'))cl+=' rz'+(i<8?' rlow':'')+(i%8<2?' rl':i%8>5?' rr':'');
   return `<div class="${cl}" data-s="${s}" role="gridcell" aria-label="${s}">${pc}${bd}${i%8===0?`<span class="co r">${rk}</span>`:''}${i>=56?`<span class="co f">${s[0]}</span>`:''}</div>`}).join('');
  const h=g.history(),cur=live?-1:(arrows.length?view:view-1);let m='';
  const sp=i=>i<h.length?`<span data-p="${i}" class="${marks[i]?'x':''}${i===cur?' cur':''}">${h[i]}${marks[i]||''}</span>`:'<span></span>';
@@ -456,7 +459,7 @@ function onData(d){if(!d||typeof d!=='object')return;lastSeen=Date.now();
  if(d.t==='mv'){let r=null;const n=+d.n||0;if(n&&n<=g.history().length)return;if(n===g.history().length+1){try{r=g.move(String(d.san))}catch(e){}}
   if(!r&&typeof d.pgn==='string'){g.load_pgn(d.pgn);const h=g.history({verbose:true});r=h[h.length-1]||null}last=r;draw();anim(r);sfx(r,String(d.vp||''));if(r&&typeof d.ms==='number'&&clkOn())clk[r.color]=d.ms;stat();return}
  if(d.t==='newreq'&&role==='host'){if(g.history().length&&!saved)saveGame();newNet();return}
- if(d.t==='resign'){if(d.vp)loseVoice(String(d.vp));coach('<b class="good">Do‘stingiz taslim bo‘ldi. Siz yutdingiz!</b>');$('st').textContent='Siz yutdingiz (taslim).';play('notify');if(!saved){saved=true;saveGame()}}}
+ if(d.t==='resign'){if(d.vp)loseVoice(String(d.vp));resignFx(opp(me));coach('<b class="good">Do‘stingiz taslim bo‘ldi. Siz yutdingiz!</b>');$('st').textContent='Siz yutdingiz (taslim).';play('notify');if(!saved){saved=true;saveGame()}}}
 /* ---------- soat ---------- */
 function clkOn(){return $('tc').value!=='0'&&['ai','jang','local','net'].includes(mode)}
 function clkReset(){const [m,i]=($('tc').value||'0').split('+').map(Number);clk={g,w:(m||0)*60000,b:(m||0)*60000,inc:(i||0)*1000,base:(m||0)*60000,run:null,t0:0,flag:null}}
@@ -569,7 +572,7 @@ function jRating(){try{return +(localStorage.getItem('jr')||1000)}catch(e){retur
 async function jangMove(mv){busy=true;const r=g.move({from:mv.from,to:mv.to,promotion:'q'});if(!r){busy=false;return}last=r;sel=null;hintSq=null;draw();anim(r);sfx(r);stat();
  if(!g.game_over()){$('st').textContent='Raqib o‘ylayapti…';const er=await search(g.fen(),LV[$('lvl').value]||LV[1200]),em=uci2(g,er.best);if(em&&mode==='jang'){last=g.move(em.san);draw();anim(last);sfx(last)}}
  busy=false;stat()}
-$('jres').onclick=()=>{if(mode!=='jang'||busy||g.game_over()||saved||!g.history().length)return;saved=true;saveGame();$('st').textContent='Siz taslim bo‘ldingiz.';loseVoice();jangEnd(0)};
+$('jres').onclick=()=>{if(mode!=='jang'||busy||g.game_over()||saved||!g.history().length)return;saved=true;saveGame();$('st').textContent='Siz taslim bo‘ldingiz.';loseVoice();resignFx(me);jangEnd(0)};
 const wp=cp=>50+50*(2/(1+Math.exp(-0.00368208*Math.max(-1500,Math.min(1500,cp))))-1);
 const macc=(a,b)=>Math.max(0,Math.min(100,103.1668*Math.exp(-0.04354*Math.max(0,wp(a)-wp(b)))-3.1669));
 async function jangEnd(score){
@@ -656,7 +659,7 @@ function join(id){mode='net';tr='sb';modeUI();if(!navigator.onLine||!window.supa
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&mode==='net'&&room){if(role==='guest')send({t:'hello'});else if(linked)send({t:'sync',color:opp(me),pgn:g.pgn(),tc:$('tc').value})}});
 $('nhost').onclick=()=>{aud();host()};
 $('nshare').onclick=async e=>{const b=e.currentTarget,l=b.dataset.l;if(navigator.share){try{await navigator.share({title:'Shaxmat',text:'Keling, shaxmat o\u2018ynaymiz!',url:l})}catch(err){}return}copy(l,b)};
-$('nres').onclick=()=>{if(!linked||g.game_over()||saved)return;send({t:'resign',vp:snd.startsWith('p:')?pack:''});loseVoice();coach('Taslim bo\u2018ldingiz. Keyingi safar omad!');$('st').textContent='Siz taslim bo\u2018ldingiz.';saved=true;saveGame()};
+$('nres').onclick=()=>{if(!linked||g.game_over()||saved)return;send({t:'resign',vp:snd.startsWith('p:')?pack:''});loseVoice();resignFx(me);coach('Taslim bo\u2018ldingiz. Keyingi safar omad!');$('st').textContent='Siz taslim bo\u2018ldingiz.';saved=true;saveGame()};
 $('mode').onchange=()=>{if(busy){$('mode').value=mode;return}if(g.history().length&&!saved)saveGame();closeRoom();{const v=$('mode').value;tr=v==='lan'?'lan':'sb';mode=v==='lan'?'net':v}g=new Chess();me=mode==='local'?'w':$('col').value;sel=null;last=null;hintSq=null;saved=false;marks={};ana={};view=null;arrows=[];modeUI();draw();stat();
  coach(mode==='local'?'Bitta telefonda ikki kishi: navbat bilan yurasiz. Internet kerak emas.':mode==='net'&&tr==='lan'?'Internetsiz o\u2018yin: ikkala telefon bitta Wi-Fi yoki hotspotga ulansin, keyin QR orqali ulaning.':mode==='net'?'"Havola yaratish"ni bosing va havolani do\u2018stingizga yuboring. Ikkalangizda ham internet bo\u2018lishi kerak.':'Stockfish bilan o\u2018yin. Har yurishdan oldin: raqib nima qilmoqchi?');if(mode==='jang')coach('Jang rejimi: ustoz jim turadi, oxirida xulosa beradi. "Yangi partiya"ni bosing yoki birinchi yurishni qiling.');if(mode==='ai'||mode==='jang'){if(me==='b')engineFirst();else analyzePre()}if(mode==='puz')nextPuzzle();if(mode==='op')opInit();if(mode==='huj')hjInit()};
 modeUI();
