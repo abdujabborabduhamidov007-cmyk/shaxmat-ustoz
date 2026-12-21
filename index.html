@@ -475,6 +475,7 @@ function onData(d){if(!d||typeof d!=='object')return;lastSeen=Date.now();
   sel=null;hintSq=null;const h=g.history({verbose:true});last=h[h.length-1]||null;draw();stat();if(first){play('notify',.6);coach(me==='w'?'Siz oqlardasiz. Birinchi siz yurasiz.':'Siz qoralardasiz. Do‘stingiz birinchi yuradi.')}return}
  if(d.t==='mv'){let r=null;const n=+d.n||0;if(n&&n<=g.history().length)return;if(n===g.history().length+1){try{r=g.move(String(d.san))}catch(e){}}
   if(!r&&typeof d.pgn==='string'){g.load_pgn(d.pgn);const h=g.history({verbose:true});r=h[h.length-1]||null}last=r;draw();anim(r);sfx(r,String(d.vp||''));if(r&&typeof d.ms==='number'&&clkOn())clk[r.color]=d.ms;stat();return}
+ if(d.t==='flag'&&(d.c==='w'||d.c==='b')&&d.c!==me&&clkOn()&&!g.game_over()){flagNow(d.c);return}
  if(d.t==='newreq'&&role==='host'){if(g.history().length&&!saved)saveGame();newNet();return}
  if(d.t==='resign'){if(d.vp)loseVoice(String(d.vp));resignFx(opp(me));coach('<b class="good">Do‘stingiz taslim bo‘ldi. Siz yutdingiz!</b>');$('st').textContent='Siz yutdingiz (taslim).';play('notify');if(!saved){saved=true;saveGame()}}}
 /* ---------- 3D taxta ---------- */
@@ -639,11 +640,14 @@ function eng2(c){return (mode==='ai'||mode==='jang')&&c!==me}
 function clkMove(c){if(!clkOn()||clk.g!==g||clk.flag)return;const now=performance.now();
  if(clk.run===c){let el=now-clk.t0;if(eng2(c))el=Math.min(el,Math.max(250,clk.base/45));clk[c]=Math.max(1,clk[c]-el)+clk.inc}
  clk.run=g.game_over()?null:opp(c);clk.t0=now}
+function flagNow(c){if(clk.flag)return;clk[c]=0;clk.flag=c;clk.run=null;sel=null;pm=null;play('notify');if(c===me&&mode!=='local')loseVoice();draw();stat()}
 function clkFmt(ms){ms=Math.max(0,ms);if(ms<10000)return (ms/1000).toFixed(1);const s=Math.ceil(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 function clkTick(){const T=$('clkT'),B=$('clkB');if(!clkOn()){T.hidden=B.hidden=true;return}T.hidden=B.hidden=false;if(clk.g!==g)clkReset();
  const now=performance.now(),live=clk.run&&!clk.flag&&!g.game_over()&&!(mode==='net'&&!linked)&&!eng2(clk.run);
  const rem=c=>clk[c]-(live&&clk.run===c?now-clk.t0:0);
- if(live&&rem(clk.run)<=0){clk[clk.run]=0;clk.flag=clk.run;clk.run=null;sel=null;pm=null;play('notify');if(clk.flag===me&&mode!=='local')loseVoice();draw();stat()}
+ if(live&&rem(clk.run)<=0){const c=clk.run;
+  /* internet: raqib vaqtini faqat uning o'z telefoni hal qiladi (kechikish tufayli bizda erta 0 ko'rinadi). 8 s javob bo'lmasa — aloqa uzilgan deb hisoblaymiz */
+  if(mode!=='net'||c===me||rem(c)<-8000){if(mode==='net'&&c===me)send({t:'flag',c});flagNow(c)}}
  const bot=me==='b'?'b':'w';for(const [el,c] of [[B,bot],[T,opp(bot)]]){const r=rem(c);el.textContent=clkFmt(r);el.className='clk'+(clk.run===c&&!clk.flag&&!g.game_over()?' on':'')+(r<20000&&clk.base>=60000?' low':'')+(el===T&&mode==='local'?' rot':'')}}
 setInterval(clkTick,100);
 try{const t=localStorage.getItem('tc');if(t&&[...$('tc').options].some(o=>o.value===t))$('tc').value=t}catch(e){}
