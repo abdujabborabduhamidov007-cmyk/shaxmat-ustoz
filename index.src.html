@@ -134,6 +134,15 @@ html,body,*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none
 .trch{text-align:center;padding:22px 14px;background:var(--blk);color:var(--gold);border-radius:16px;margin:0 0 12px;border:1px solid var(--gold)}.trch .i{font-size:54px}.trch b{display:block;font:600 32px 'Cormorant Garamond',Georgia,serif;margin-top:4px}
 .trq{background:#fff;border-radius:12px;padding:8px;max-width:200px;margin:8px auto}
 .trrule{font-size:14px;line-height:1.55;margin:0;padding-left:18px}
+
+#trlive{margin:0 0 6px}#trlive[hidden]{display:none}.trlh{font-size:12px;color:var(--mut);margin:0 0 4px;padding:0 2px}
+.trls{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+.trlc{flex:0 0 auto;width:118px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:5px;cursor:pointer}
+.trlc.big{width:auto;cursor:default;padding:10px}.trln{display:flex;justify-content:space-between;gap:4px;font-size:11px;line-height:1.3;white-space:nowrap;overflow:hidden}.trln span{overflow:hidden;text-overflow:ellipsis}
+.trlc.big .trln{font-size:18px;padding:4px 2px}.trln b{font-variant-numeric:tabular-nums}
+.trlb{position:relative;margin:3px 0}.trmb,.trbg{display:block;width:100%;height:auto;border-radius:4px}
+.trlb i{position:absolute;inset:auto 0 40% 0;text-align:center;font-style:normal;font-weight:800;color:#fff;background:rgb(26 26 26/.75);padding:2px 0;font-size:13px}.trlb i.s{font-weight:600;font-size:11px}.trlc.big .trlb i{font-size:28px;padding:8px 0}
+#trwatch{position:fixed;inset:0;z-index:95;background:var(--bg);overflow:auto}#trwatch[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -142,6 +151,8 @@ html,body,*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none
 <section>
 <h1>Shaxmat ustoz <span class="brand">by Tentart</span> <span class="net" id="net">offline</span></h1>
 <div id="trb" hidden><span id="trbt"></span><button id="trbo">Jadval</button></div>
+<div id="trlive" hidden></div>
+<div id="trwatch" hidden><div class="trw"><button class="trx" id="trwx" aria-label="Yopish">✕</button><p class="trh">👁 Tomosha</p><div id="trwc"></div><p class="small">Taxta har yurishda o‘zi yangilanadi.</p></div></div>
 <div id="trp" hidden><div class="trw"><button class="trx" data-a="close" aria-label="Yopish">✕</button><div id="trpc"></div></div></div>
 <button id="inst" hidden style="width:100%;margin:6px 0;padding:12px;border-radius:12px;border:0;background:#1A1A1A;color:#C9A96E;font-size:16px;font-weight:700;border:1px solid #C9A96E">📲 Telefonga o‘rnatish</button>
 <div class="mrow"><div class="mat" id="matT"></div><span class="clk" id="clkT" hidden></span></div><div class="bw"><div id="board" role="grid" aria-label="Shaxmat taxtasi"></div><div id="fx"></div><svg id="arr" viewBox="0 0 8 8" aria-hidden="true"></svg></div><div class="mrow"><div class="mat" id="matB"></div><span class="clk" id="clkB" hidden></span></div><div class="nav" id="nav" hidden><button data-nv="0" aria-label="Boshiga">«</button><button data-nv="-1" aria-label="Orqaga">‹</button><span id="navt"></span><button data-nv="1" aria-label="Oldinga">›</button><button data-nv="9" aria-label="Hozirgi holat">»</button></div>
@@ -376,7 +387,7 @@ function anim(r){fxCapture(r);if(dropped){dropped=false;return}if(!r||matchMedia
 function coach(html,w){const c=$('coach');c.innerHTML=html;c.classList.toggle('wait',!!w)}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function evalBar(cpMe){const w=me==='w'?cpMe:-cpMe,p=Math.max(3,Math.min(97,50+50*(2/(1+Math.exp(-w/350))-1)));$('evi').style.width=p+'%';$('evl').textContent='Baho: '+fmt(w)+(Math.abs(w)<60?' (teng)':w>0?' (oq yaxshiroq)':' (qora yaxshiroq)')}
-function stat(){let t;const W=c=>c==='w'?'Oqlar':'Qoralar';if(clk.flag)t=mode==='local'?`Vaqt tugadi! ${W(opp(clk.flag))} yutdi.`:clk.flag===me?'Vaqtingiz tugadi. Yutqazdingiz.':'Raqibning vaqti tugadi. Siz yutdingiz!';else if(g.in_checkmate())t=mode==='local'?`Mot! ${W(opp(g.turn()))} yutdi.`:g.turn()===me?(mode==='net'?'Mot. Do\u2018stingiz yutdi.':'Mot. Stockfish yutdi.'):'Mot! Siz yutdingiz!';else if(g.in_draw()||g.in_stalemate()||g.in_threefold_repetition())t='Durang.';else t=(mode==='local'?`${W(g.turn())} yuradi`:g.turn()===me?'Sizning yurishingiz':mode==='net'?'Do\u2018stingiz o\u2018ylayapti\u2026':'Raqib o\u2018ylayapti\u2026')+(g.in_check()?' — shoh!':'');
+function stat(){setTimeout(()=>{try{tPos()}catch(e){}},0);let t;const W=c=>c==='w'?'Oqlar':'Qoralar';if(clk.flag)t=mode==='local'?`Vaqt tugadi! ${W(opp(clk.flag))} yutdi.`:clk.flag===me?'Vaqtingiz tugadi. Yutqazdingiz.':'Raqibning vaqti tugadi. Siz yutdingiz!';else if(g.in_checkmate())t=mode==='local'?`Mot! ${W(opp(g.turn()))} yutdi.`:g.turn()===me?(mode==='net'?'Mot. Do\u2018stingiz yutdi.':'Mot. Stockfish yutdi.'):'Mot! Siz yutdingiz!';else if(g.in_draw()||g.in_stalemate()||g.in_threefold_repetition())t='Durang.';else t=(mode==='local'?`${W(g.turn())} yuradi`:g.turn()===me?'Sizning yurishingiz':mode==='net'?'Do\u2018stingiz o\u2018ylayapti\u2026':'Raqib o\u2018ylayapti\u2026')+(g.in_check()?' — shoh!':'');
  $('st').textContent=t;persist();if(pm)setTimeout(tryPm,120);if(g.game_over()&&!saved){saved=true;trEnd(clk.flag?(clk.flag===me?0:1):g.in_checkmate()?(g.turn()===me?0:1):.5);saveGame();if(mode==='ai')review();if(mode==='jang')jangEnd(clk.flag?(clk.flag===me?0:1):g.in_checkmate()?(g.turn()===me?0:1):.5)}}
 function persist(){try{if(mode!=='puz'&&mode!=='op'&&mode!=='huj')localStorage.setItem('cur',JSON.stringify({pgn:g.pgn(),me,mode,lvl:$('lvl').value}))}catch(e){}}
 
@@ -901,12 +912,13 @@ function tOpen(id){if(T.ch&&T.id===id)return;tClose();T.id=id;ls('trn',id);T.st=
  T.tick=setInterval(tTick,4000);tMine()}
 function tCreate(){const nm=tName();if(!nm)return;if(!navigator.onLine||!window.supabase){alert('Turnir uchun internet kerak.');return}
  const id=rid(8);T.st={id,host:T.pid,v:1,status:'lobby',players:[{pid:T.pid,name:nm}],rounds:[],champ:null,created:Date.now()};T.id=null;ls('trs_'+id,T.st);tOpen(id);tRender()}
-function tTick(){if(!T.st){tSend({t:'hello',pid:T.pid,name:tName()});return}
+function tTick(){try{tPos()}catch(e){}if(!T.st){tSend({t:'hello',pid:T.pid,name:tName()});return}
  if(tHost()){tPush();tAdv();return}
  if(T.st.status==='lobby'&&tName()&&!T.st.players.some(p=>p.pid===T.pid))tSend({t:'hello',pid:T.pid,name:tName()});
  const pend=(ls('trp_'+T.id)||[]).filter(r=>{const rd=T.st.rounds[r.r],pr=rd&&rd.pairs[r.b];return pr&&pr.res==null});ls('trp_'+T.id,pend);pend.forEach(r=>tSend(Object.assign({t:'res',pid:T.pid},r)))}
 function tData(d){if(!d||typeof d!=='object')return;
  if(d.t==='state'){const st=d.st;if(!st||st.id!==T.id||st.host===T.pid)return;if(T.st&&T.st.v>st.v&&T.st.host===st.host)return;T.st=st;tSave();tRender();tMine();return}
+ if(d.t==='pos'){tOnPos(d);return}
  if(!tHost())return;const st=T.st;
  if(d.t==='hello'){const nm=String(d.name||'').trim().slice(0,20),pid=String(d.pid||'');if(!pid)return;
   const p=st.players.find(x=>x.pid===pid);
@@ -933,7 +945,7 @@ function tEnd(){const st=T.st;if(!tHost()||st.status==='done')return;const lob=s
 function tStart(){const st=T.st;if(!tHost()||st.status!=='lobby'||st.players.length<3)return;st.status='run';tRound();tChange()}
 function tMy(){const st=T.st;if(!st||st.status!=='run')return null;const r=st.rounds.length-1,rd=st.rounds[r];if(!rd)return null;
  const k=rd.pairs.findIndex(p=>p.w===T.pid||p.b===T.pid);return {r,rd,k,pr:k>=0?rd.pairs[k]:null,bye:rd.bye===T.pid,sg:tStage(r)}}
-function tMine(){const m=tMy();tBanner();if(!m||!m.pr||m.pr.res!=null)return;if(T.nr===m.r)return;T.nr=m.r;
+function tMine(){const m=tMy();if(T.st&&T.st.rounds){const r=T.st.rounds.length-1;for(const k in T.live)if(+k.split('-')[0]!==r)delete T.live[k]}tBanner();if(!m||!m.pr||m.pr.res!=null)return;if(T.nr===m.r)return;T.nr=m.r;
  if(T.game&&T.game.r===m.r&&T.game.k===m.k)return;play('notify');try{navigator.vibrate&&navigator.vibrate([120,80,120])}catch(e){}tShow()}
 function tPlay(){const m=tMy();if(!m||!m.pr||m.pr.res!=null)return;const c=m.pr.w===T.pid?'w':'b';
  if(g.history().length&&!saved&&!(mode==='net'&&T.game))saveGame();
@@ -945,7 +957,7 @@ function trEnd(sc){const G=T.game;if(!G||G.done||mode!=='net'||room!==G.room)ret
  const rep={r:G.r,b:G.k,s:G.color==='w'?sc:1-sc};const pend=ls('trp_'+T.id)||[];pend.push(rep);ls('trp_'+T.id,pend);
  if(tHost())tRes(rep.r,rep.b,rep.s,T.pid);else tSend(Object.assign({t:'res',pid:T.pid},rep));
  setTimeout(()=>{tShow()},2600)}
-function tBanner(){const b=$('trb'),st=T.st;if(!st||!T.id){b.hidden=true;return}b.hidden=false;let t;
+function tBanner(){tLive();const b=$('trb'),st=T.st;if(!st||!T.id){b.hidden=true;return}b.hidden=false;let t;
  if(st.status==='lobby')t=`🏆 Turnir: ${st.players.length} o‘yinchi kutilmoqda`;
  else if(st.status==='done')t=st.champ?`🏆 Turnir tugadi — g‘olib: ${HE(tPl(st.champ).name)}`:'🏆 Turnir bekor qilindi';
  else{const m=tMy(),sg=tStage(st.rounds.length-1);t=`🏆 ${sg.n} ${sg.m} daq · ${st.rounds.length}/${TRN}-tur`+(m&&m.pr&&m.pr.res==null&&!(T.game&&T.game.r===m.r&&T.game.k===m.k)?' · sizning o‘yiningiz!':'')}
@@ -980,6 +992,7 @@ function tRender(){const el=$('trpc');if(!el)return;const st=T.st,nm=tName();let
  else if(m&&m.bye)my=`<div class="trc"><h3>Bu turda dam olasiz</h3><p style="margin:0">Juftlik chiqmadi — sizga <b>+${sg.pt}</b> ochko yozildi.</p></div>`;
  else if(sg.fin)my=`<div class="trc"><h3>Final</h3><p style="margin:0">Finalda eng kuchli 2 kishi o‘ynayapti. Tomosha qiling!</p></div>`;
  h+=my;
+ h+=(()=>{const gs=tLiveGames();return gs.length?`<div class="trc"><h3>👁 Jonli o‘yinlar</h3><div class="trls">${gs.map(x=>tCard(x)).join('')}</div></div>`:''})();
  h+=`<div class="trc"><h3>${r+1}-tur o‘yinlari</h3>${rd.pairs.map((pr,k)=>`<div class="trbd"><span>♔ ${HE(tPl(pr.w).name)} — ♚ ${HE(tPl(pr.b).name)}</span>${pr.res==null?(host?`<span class="trov"><button data-a="set" data-k="${k}" data-s="1">1-0</button><button data-a="set" data-k="${k}" data-s="0.5">½</button><button data-a="set" data-k="${k}" data-s="0">0-1</button></span>`:'<span class="rs">o‘ynalyapti</span>'):`<span class="rs">${pr.res===1?'1-0':pr.res===0?'0-1':'½-½'}</span>`}</div>`).join('')}${rd.bye?`<div class="trbd"><span>${HE(tPl(rd.bye).name)}</span><span class="rs">dam oladi</span></div>`:''}${host?'<p class="small" style="margin:6px 0 0">Tashkilotchi: o‘yin tugamay qolsa, natijani shu tugmalar bilan qo‘yishingiz mumkin.</p>':''}</div>`;
  h+=table+(host?'<p class="small">👑 Siz tashkilotchisiz: turnir sizning telefoningizda yuritiladi — ilovani turnir tugaguncha yopmang.</p><button data-a="end" style="width:100%;margin-top:4px;border-color:var(--bad);color:var(--bad)">Turnirni tugatish</button>':'<button data-a="leave" style="width:100%;margin-top:4px">Turnirdan chiqish</button>');
  el.innerHTML=h}
@@ -996,6 +1009,29 @@ $('trp').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='leave'||a==='new'){if(a==='leave'&&!confirm('Turnirdan chiqasizmi?'))return;tClose();ls('trn',null);T.id=null;T.st=null;T.game=null;tBanner();tRender();return}});
 $('trbtn').onclick=()=>{aud();tShow()};
 window.trDbg=()=>T;
+/* ---------- Turnir: jonli tomosha ---------- */
+T.live={};T.watch=null;
+function tPos(){const G=T.game;if(!G||mode!=='net'||room!==G.room||!T.ch)return;const n=performance.now(),on=clk.g===g&&clkOn(),R=c=>on?Math.max(0,clk[c]-(clk.run===c&&!clk.flag?n-clk.t0:0)):null;
+ const p={t:'pos',r:G.r,b:G.k,fen:g.fen(),lm:last&&last.from?last.from+last.to:'',ply:g.history().length,cw:R('w'),cb:R('b'),run:clk.flag||g.game_over()?null:(on?clk.run:null)};tSend(p);tOnPos(p)}
+function tOnPos(p){if(!T.st||!p||typeof p.fen!=='string'||p.fen.length>100)return;const key=p.r+'-'+p.b,o=T.live[key];if(o&&o.ply>p.ply)return;T.live[key]=Object.assign({},p,{at:performance.now()});tLive()}
+function tMini(fen,lm,big){const rows=(fen||'').split(' ')[0].split('/');if(rows.length!==8)return '';let s=`<svg viewBox="0 0 8 8" class="${big?'trbg':'trmb'}" xmlns="http://www.w3.org/2000/svg">`;const L=['#e9edcc','#779954'];
+ const f=lm?[lm.slice(0,2),lm.slice(2,4)]:[];
+ for(let r=0;r<8;r++){let c=0;for(const ch of rows[r]){if(/\d/.test(ch)){for(let j=0;j<+ch;j++){s+=sq(r,c);c++}}else{s+=sq(r,c);const col=ch===ch.toUpperCase()?'w':'b';s+=`<use href="#${col}${ch.toUpperCase()}" x="${c}" y="${r}" width="1" height="1"/>`;c++}}}
+ function sq(r,c){const n='abcdefgh'[c]+(8-r),hl=f.includes(n);return `<rect x="${c}" y="${r}" width="1" height="1" fill="${hl?'#f5e27a':L[(r+c)%2]}"/>`}
+ return s+'</svg>'}
+function tClock(lv,c){if(!lv||lv[c==='w'?'cw':'cb']==null)return '';let ms=lv[c==='w'?'cw':'cb'];if(lv.run===c)ms-=performance.now()-lv.at;return clkFmt(ms)}
+function tLiveGames(){const st=T.st;if(!st||st.status!=='run')return [];const r=st.rounds.length-1,rd=st.rounds[r];if(!rd)return [];
+ return rd.pairs.map((pr,k)=>({r,k,pr,lv:T.live[r+'-'+k]})).filter(x=>!(T.game&&T.game.r===x.r&&T.game.k===x.k&&!T.game.done&&x.pr.res==null))}
+function tCard(x,big){const lv=x.lv,res=x.pr.res==null?'':x.pr.res===1?'1-0':x.pr.res===0?'0-1':'½-½';
+ return `<div class="trlc${big?' big':''}" data-w="${x.r}-${x.k}"><div class="trln"><span>♚ ${HE(tPl(x.pr.b).name)}</span><b data-c="b">${tClock(lv,'b')}</b></div><div class="trlb">${tMini(lv?lv.fen:'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w',lv&&lv.lm,big)}${res?`<i>${res}</i>`:!lv?'<i class="s">kutilmoqda</i>':''}</div><div class="trln"><span>♔ ${HE(tPl(x.pr.w).name)}</span><b data-c="w">${tClock(lv,'w')}</b></div></div>`}
+let tLvT=0;function tLive(){const now=Date.now();if(now-tLvT<120){clearTimeout(tLive.t);tLive.t=setTimeout(tLive,130);return}tLvT=now;
+ const box=$('trlive'),gs=tLiveGames();if(!gs.length){box.hidden=true;box.innerHTML=''}else{box.hidden=false;box.innerHTML=`<div class="trlh">👁 Jonli o‘yinlar · bosib kattalashtiring</div><div class="trls">${gs.map(x=>tCard(x)).join('')}</div>`}
+ if(T.watch){const x=gs.find(y=>y.r+'-'+y.k===T.watch)||(()=>{const [r,k]=T.watch.split('-').map(Number),rd=T.st&&T.st.rounds[r];return rd&&rd.pairs[k]?{r,k,pr:rd.pairs[k],lv:T.live[T.watch]}:null})();
+  $('trwc').innerHTML=x?tCard(x,true):'<p>O‘yin topilmadi</p>'}}
+setInterval(()=>{if(!T.st||T.st.status!=='run')return;document.querySelectorAll('.trlc').forEach(el=>{const lv=T.live[el.dataset.w];if(!lv||!lv.run)return;const b=el.querySelector(`b[data-c="${lv.run}"]`);if(b)b.textContent=tClock(lv,lv.run)})},250);
+document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('.trlc[data-w]');if(c&&!c.classList.contains('big')){T.watch=c.dataset.w;$('trwatch').hidden=false;tLive()}});
+$('trwx').onclick=()=>{T.watch=null;$('trwatch').hidden=true};
+
 $('trbo').onclick=()=>{aud();tShow()};
 
 function linkRoom(){const tq=new URLSearchParams(location.search).get('t');if(tq&&/^[a-z0-9]{6,10}$/.test(tq)){history.replaceState(null,'',location.pathname);tOpen(tq);tShow();return true}const q=new URLSearchParams(location.search).get('o'),h=(location.hash.match(/^#o=([a-z0-9-]{4,12})$/)||[])[1],id=q||h;if(!id||!/^[a-z0-9-]{4,12}$/.test(id))return false;history.replaceState(null,'',location.pathname);if(g.history().length&&!saved&&mode!=='net')saveGame();join(id);return true}
