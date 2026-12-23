@@ -282,17 +282,23 @@ const PACKS={
  muhammad:{name:'Muhammad uka',ev:{}}};
 let pack='men';try{pack=localStorage.getItem('pack')||'men'}catch(e){}
 let ac=null,buf={},snd='on';try{snd=localStorage.getItem('snd')||'on'}catch(e){}
-function aud(){if(ac&&ac.state==='closed')ac=null;if(!ac){try{try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}ac=new (window.AudioContext||window.webkitAudioContext)();for(const k of ['move','capture','notify',...new Set(Object.values(PACKS).flatMap(p=>Object.values(p.ev).flat().concat(p.by?Object.values(p.by).flat():[])))])fetch('sound/'+k+'.mp3').then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b,d=>{buf[k]=d},()=>{})).catch(()=>{})}catch(e){}}if(ac&&ac.state!=='running')ac.resume().catch(()=>{});return ac}
+function aud(){if(ac&&ac.state==='closed')ac=null;if(!ac){try{try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}ac=new (window.AudioContext||window.webkitAudioContext)();for(const k of ['move','capture','notify',...new Set(Object.values(PACKS).flatMap(p=>Object.values(p.ev).flat().concat(p.by?Object.values(p.by).flat():[])))])sLoad(k)}catch(e){}}if(ac&&ac.state!=='running')ac.resume().catch(()=>{});return ac}
 /* iPhone: ovoz to'xtab qolmasligi — har teginishda va ilovaga qaytganda qayta yoqamiz */
+/* ovoz fayli yuklanmay qolsa — keyin qayta urinadi (avval bir marta xato bo'lsa, o'sha ovoz butunlay jim qolardi) */
+const sLd={};function sLoad(k){if(buf[k])return Promise.resolve(buf[k]);if(sLd[k])return sLd[k];if(!ac)return Promise.resolve(null);
+ sLd[k]=fetch('sound/'+k+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((res,rej)=>ac.decodeAudioData(b,res,rej))).then(d=>{buf[k]=d;return d}).catch(()=>{delete sLd[k];return null});return sLd[k]}
+/* iPhone: fondan qaytganda ba'zan ovoz "ishlayapti" deydi, lekin jim bo'ladi — vaqt yurmasa, ovoz tizimini qaytadan quramiz */
+let audHid=0;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){audHid=Date.now();return}
+ if(!ac||Date.now()-audHid<1500)return;const t0=ac.currentTime;setTimeout(()=>{if(!ac)return;if(ac.state==='running'&&ac.currentTime===t0){try{ac.close()}catch(e){}ac=null;aud()}else audWake()},400)});
 function audWake(){if(snd==='off')return;const c=aud();if(!c||c.state==='running')return;c.resume().then(()=>{try{const s=c.createBufferSource();s.buffer=c.createBuffer(1,1,22050);s.connect(c.destination);s.start()}catch(e){}}).catch(()=>{})}
 for(const ev of ['pointerdown','touchend','keydown'])document.addEventListener(ev,audWake,{capture:true,passive:true});
 for(const ev of ['pageshow','focus'])window.addEventListener(ev,audWake);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')audWake()});
-function play(k,v,rate){if(snd==='off'||!aud()||!buf[k])return;const s=ac.createBufferSource(),gn=ac.createGain();gn.gain.value=v||1;s.buffer=buf[k];if(rate)s.playbackRate.value=rate;s.connect(gn).connect(ac.destination);if(ac.state==='running')s.start();else ac.resume().then(()=>s.start()).catch(()=>{})}
-function loseVoice(vp){if(snd==='off')return;const pk=vp&&PACKS[vp]?vp:(snd.startsWith('p:')?pack:null);const l=pk&&PACKS[pk]&&PACKS[pk].ev.lose;if(!l||!l.length)return;const k=l[Math.floor(Math.random()*l.length)];if(buf[k])setTimeout(()=>play(k,1.15),220)}
+function play(k,v,rate){if(snd==='off'||!aud())return;if(!buf[k]){const t=Date.now();sLoad(k).then(d=>{if(d&&Date.now()-t<2000)play(k,v,rate)});return}const s=ac.createBufferSource(),gn=ac.createGain();gn.gain.value=v||1;s.buffer=buf[k];if(rate)s.playbackRate.value=rate;s.connect(gn).connect(ac.destination);if(ac.state==='running')s.start();else ac.resume().then(()=>s.start()).catch(()=>{})}
+function loseVoice(vp){if(snd==='off')return;const pk=vp&&PACKS[vp]?vp:(snd.startsWith('p:')?pack:null);const l=pk&&PACKS[pk]&&PACKS[pk].ev.lose;if(!l||!l.length)return;const k=l[Math.floor(Math.random()*l.length)];setTimeout(()=>play(k,1.15),220)}
 let lastV='';function voice(r,vp){if(!r)return;let pk;if(vp){if(snd==='off'||!PACKS[vp])return;pk=vp}else{if(!snd.startsWith('p:')||!(mode==='local'||r.color===me))return;pk=pack}const PK=PACKS[pk]||PACKS.men,P=PK.ev;let ev=null;
  if(g.in_checkmate())ev='mate';else if(r.captured&&'qr'.includes(r.captured))ev='capBig';else if(g.in_check())ev='check';else if(r.captured==='p')ev='capPawn';else if(r.captured)ev='capMinor';
  let list=ev?(P[ev]||(ev==='capPawn'?P.capMinor:ev==='mate'?P.capBig:null)):null,dl=170;if(PK.by&&r.captured&&ev!=='mate'){list=PK.by[r.piece];dl=0}if(!list||!list.length)return;
- const c=list.length>1?list.filter(x=>x!==lastV):list,k=c[Math.floor(Math.random()*c.length)];if(buf[k]){lastV=k;setTimeout(()=>play(k,1.15),dl)}}
+ const c=list.length>1?list.filter(x=>x!==lastV):list,k=c[Math.floor(Math.random()*c.length)];lastV=k;setTimeout(()=>play(k,1.15),dl)}
 function sfx(r,vp){if(r)clkMove(r.color);if(r&&g.in_checkmate()&&r.color!==me&&['ai','jang','net'].includes(mode)&&snd.startsWith('p:')&&(PACKS[pack].ev.lose||[]).length)loseVoice();else voice(r,vp);if(g.game_over())play('notify');else if(g.in_check()){play('move');setTimeout(()=>play('notify',.6),90)}else if(r&&r.captured){play('capture',1.3);play('move',1,.55);setTimeout(()=>play('capture',.5,.7),70)}else play('move')}
 {let dp=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;$('inst').hidden=false});
  $('inst').onclick=async()=>{if(!dp)return;dp.prompt();try{await dp.userChoice}catch(e){}dp=null;$('inst').hidden=true};
@@ -923,6 +929,7 @@ function tRound(){const st=T.st,i=st.rounds.length;if(i>=TRN){st.status='done';s
  pairs.forEach((pr,k)=>pr.room=st.id+i+'x'+k);st.rounds.push({pairs,bye,at:Date.now()})}
 function tAdv(){const st=T.st;if(!tHost()||!st||st.status!=='run'||T.adv)return;const rd=st.rounds[st.rounds.length-1];if(!rd||rd.pairs.some(p=>p.res==null))return;
  T.adv=true;const n=st.rounds.length;setTimeout(()=>{T.adv=false;if(st!==T.st||st.rounds.length!==n||st.status!=='run')return;tRound();tChange()},4000)}
+function tEnd(){const st=T.st;if(!tHost()||st.status==='done')return;const lob=st.status==='lobby';st.status='done';st.ended=1;st.champ=lob?null:tTable(st)[0].pid;tChange()}
 function tStart(){const st=T.st;if(!tHost()||st.status!=='lobby'||st.players.length<3)return;st.status='run';tRound();tChange()}
 function tMy(){const st=T.st;if(!st||st.status!=='run')return null;const r=st.rounds.length-1,rd=st.rounds[r];if(!rd)return null;
  const k=rd.pairs.findIndex(p=>p.w===T.pid||p.b===T.pid);return {r,rd,k,pr:k>=0?rd.pairs[k]:null,bye:rd.bye===T.pid,sg:tStage(r)}}
@@ -940,7 +947,7 @@ function trEnd(sc){const G=T.game;if(!G||G.done||mode!=='net'||room!==G.room)ret
  setTimeout(()=>{tShow()},2600)}
 function tBanner(){const b=$('trb'),st=T.st;if(!st||!T.id){b.hidden=true;return}b.hidden=false;let t;
  if(st.status==='lobby')t=`🏆 Turnir: ${st.players.length} o‘yinchi kutilmoqda`;
- else if(st.status==='done')t=`🏆 Turnir tugadi — g‘olib: ${HE(tPl(st.champ).name)}`;
+ else if(st.status==='done')t=st.champ?`🏆 Turnir tugadi — g‘olib: ${HE(tPl(st.champ).name)}`:'🏆 Turnir bekor qilindi';
  else{const m=tMy(),sg=tStage(st.rounds.length-1);t=`🏆 ${sg.n} ${sg.m} daq · ${st.rounds.length}/${TRN}-tur`+(m&&m.pr&&m.pr.res==null&&!(T.game&&T.game.r===m.r&&T.game.k===m.k)?' · sizning o‘yiningiz!':'')}
  $('trbt').innerHTML=t}
 function tShow(){tRender();$('trp').hidden=false}
@@ -959,9 +966,9 @@ function tRender(){const el=$('trpc');if(!el)return;const st=T.st,nm=tName();let
   h+=`<div class="trc"><h3>Havola</h3><div class="trq" id="trqr"></div><button class="pri trbig" data-a="share">Havolani yuborish</button></div>`;
   h+=`<div class="trc"><h3>O‘yinchilar: ${st.players.length} / 8</h3><div class="trpl">${st.players.map(p=>`<span>${HE(p.name)}${p.pid===st.host?' 👑':''}</span>`).join('')}</div>`+
    (host?`<button class="pri trbig" data-a="start" ${st.players.length<3?'disabled':''}>${st.players.length<3?`Boshlash uchun yana ${3-st.players.length} kishi kerak`:'Turnirni boshlash'}</button>`:'')+`</div>`;
-  h+=tStages(-1)+tRules()+`<button data-a="leave" style="width:100%;margin-top:4px">Turnirdan chiqish</button>`;
+  h+=tStages(-1)+tRules()+(host?`<button data-a="end" style="width:100%;margin-top:4px;border-color:var(--bad);color:var(--bad)">Turnirni bekor qilish</button>`:`<button data-a="leave" style="width:100%;margin-top:4px">Turnirdan chiqish</button>`);
   el.innerHTML=h;try{const q=qrcode(0,'L');q.addData(tLink());q.make();$('trqr').innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true});const sv=$('trqr').querySelector('svg');if(sv){sv.style.width='100%';sv.style.height='auto'}}catch(e){}return}
- if(st.status==='done'){h=`<p class="trh">🏆 Turnir tugadi</p><div class="trch"><div class="i">🏆</div>Chempion<b>${HE(tPl(st.champ).name)}</b></div>${table}<button class="pri trbig" data-a="new">Yangi turnir</button>`;el.innerHTML=h;return}
+ if(st.status==='done'){h=`<p class="trh">🏆 Turnir ${st.champ?'tugadi':'bekor qilindi'}</p>${st.champ?`<div class="trch"><div class="i">🏆</div>${st.ended?'Turnir muddatidan oldin yakunlandi.<br>':''}Chempion<b>${HE(tPl(st.champ).name)}</b></div>`:''}${table}<button class="pri trbig" data-a="new">Yangi turnir</button>`;el.innerHTML=h;return}
  const r=st.rounds.length-1,rd=st.rounds[r],sg=tStage(r),m=tMy();
  h=`<p class="trh">🏆 ${sg.fin?'Final':sg.n+' — '+(r+1)+'-tur'}</p><p class="trs">${sg.m} daqiqalik partiyalar · g‘alaba ${sg.pt} ochko · jami ${TRN} tur</p>${tStages(sg.i)}`;
  let my='';
@@ -974,7 +981,7 @@ function tRender(){const el=$('trpc');if(!el)return;const st=T.st,nm=tName();let
  else if(sg.fin)my=`<div class="trc"><h3>Final</h3><p style="margin:0">Finalda eng kuchli 2 kishi o‘ynayapti. Tomosha qiling!</p></div>`;
  h+=my;
  h+=`<div class="trc"><h3>${r+1}-tur o‘yinlari</h3>${rd.pairs.map((pr,k)=>`<div class="trbd"><span>♔ ${HE(tPl(pr.w).name)} — ♚ ${HE(tPl(pr.b).name)}</span>${pr.res==null?(host?`<span class="trov"><button data-a="set" data-k="${k}" data-s="1">1-0</button><button data-a="set" data-k="${k}" data-s="0.5">½</button><button data-a="set" data-k="${k}" data-s="0">0-1</button></span>`:'<span class="rs">o‘ynalyapti</span>'):`<span class="rs">${pr.res===1?'1-0':pr.res===0?'0-1':'½-½'}</span>`}</div>`).join('')}${rd.bye?`<div class="trbd"><span>${HE(tPl(rd.bye).name)}</span><span class="rs">dam oladi</span></div>`:''}${host?'<p class="small" style="margin:6px 0 0">Tashkilotchi: o‘yin tugamay qolsa, natijani shu tugmalar bilan qo‘yishingiz mumkin.</p>':''}</div>`;
- h+=table+(host?'<p class="small">👑 Siz tashkilotchisiz: turnir sizning telefoningizda yuritiladi — ilovani turnir tugaguncha yopmang.</p>':'');
+ h+=table+(host?'<p class="small">👑 Siz tashkilotchisiz: turnir sizning telefoningizda yuritiladi — ilovani turnir tugaguncha yopmang.</p><button data-a="end" style="width:100%;margin-top:4px;border-color:var(--bad);color:var(--bad)">Turnirni tugatish</button>':'<button data-a="leave" style="width:100%;margin-top:4px">Turnirdan chiqish</button>');
  el.innerHTML=h}
 $('trp').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;aud();
  const nmIn=$('trnm');if(nmIn){const v=nmIn.value.trim().slice(0,20);if(v)ls('tname',v)}
@@ -983,6 +990,7 @@ $('trp').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='join'){if(!tName()){nmIn&&nmIn.focus();return}tSend({t:'hello',pid:T.pid,name:tName()});tRender();return}
  if(a==='share'){const l=tLink();if(navigator.share){navigator.share({title:'Shaxmat turniri',text:'Shaxmat turniriga qo‘shiling! 🏆',url:l}).catch(()=>{});return}copy(l,b);return}
  if(a==='start'){tStart();return}
+ if(a==='end'){const lob=T.st&&T.st.status==='lobby';if(confirm(lob?'Turnir bekor qilinsinmi? Hamma o‘yinchilarda ham yopiladi.':'Turnirni hozir tugatasizmi? Chempion — hozirgi jadvalda birinchi o‘rindagi o‘yinchi.'))tEnd();return}
  if(a==='play'){tPlay();return}
  if(a==='set'){const k=+b.dataset.k,sc=+b.dataset.s;if(confirm('Natija qo‘yilsinmi: '+(sc===1?'oq yutdi':sc===0?'qora yutdi':'durang')+'?'))tRes(T.st.rounds.length-1,k,sc,T.pid);return}
  if(a==='leave'||a==='new'){if(a==='leave'&&!confirm('Turnirdan chiqasizmi?'))return;tClose();ls('trn',null);T.id=null;T.st=null;T.game=null;tBanner();tRender();return}});

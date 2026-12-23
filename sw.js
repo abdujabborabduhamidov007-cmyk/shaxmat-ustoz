@@ -1,5 +1,5 @@
 // Shaxmat ustoz — offline kesh
-const V = 'shaxmat-v38';
+const V = 'shaxmat-v39';
 const FILES = [
   './', 'index.html', 'chess.js', 'supabase.js', 'qrcode.js', 'jsqr.js', 'three3d.js', 'pieces3d.json', 'pieces3d.bin', 'fonts/manrope-latin-wght-normal.woff2', 'fonts/manrope-latin-ext-wght-normal.woff2', 'fonts/cormorant-garamond-latin-700-normal.woff2', 'fonts/cormorant-garamond-latin-ext-700-normal.woff2', 'img/wood-l.jpg', 'img/wood-d.jpg', 'img/wood-f.jpg', 'puzzles.json', 'openings.json', 'attack.json', 'manifest.webmanifest',
   'stockfish-18-lite-single.js', 'stockfish-18-lite-single.wasm',
