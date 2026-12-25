@@ -147,6 +147,8 @@ html,body,*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none
 .trtop{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 8px;background:var(--bg);border-bottom:1px solid var(--line);font-weight:700}
 .trbk{padding:10px 16px;font-size:17px;border-radius:12px;font-weight:700}
 .trh{margin-right:0}
+
+#coach .hb{font-weight:800;display:inline}
 </style>
 </head>
 <body>
@@ -367,7 +369,7 @@ function draw(){
  $('nav').hidden=!h.length;$('navt').textContent=live?'Hozirgi holat':`${view}/${h.length}-yurish`;
 }
 function sqXY(q){const f=q.charCodeAt(0)-97,r=+q[1];return me==='b'?[7-f+.5,r-1+.5]:[f+.5,8-r+.5]}
-function drawArrows(){const sv=$('arr');if(!arrows.length){sv.innerHTML='';return}
+function drawArrows(){const sv=$('arr');if(arrows.fen&&view===null&&arrows.fen!==g.fen())arrows=[];if(!arrows.length){sv.innerHTML='';return}
  sv.innerHTML='<defs>'+['#d23b2b','#2f9e44','#2f7fd6'].map((c,k)=>`<marker id="ah${k}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="2.6" markerHeight="2.6" orient="auto"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker>`).join('')+'</defs>'+
  arrows.map(a=>{const k=a.c==='r'?0:a.c==='g'?1:2,col=['#d23b2b','#2f9e44','#2f7fd6'][k],[x1,y1]=sqXY(a.from),[x2,y2]=sqXY(a.to),L=Math.hypot(x2-x1,y2-y1),ex=x2-(x2-x1)/L*.35,ey=y2-(y2-y1)/L*.35;
   return `<line x1="${x1}" y1="${y1}" x2="${ex}" y2="${ey}" stroke="${col}" stroke-width=".2" stroke-linecap="round" opacity=".85" marker-end="url(#ah${k})"/>`}).join('')}
@@ -459,9 +461,38 @@ async function userMove(mv){
 async function engineFirst(){busy=true;$('st').textContent='Raqib o‘ylayapti…';const er=await search(g.fen(),LV[$('lvl').value]||LV[1200]),em=uci2(g,er.best);if(em){last=g.move(em.san);draw();anim(last);sfx(last)}busy=false;stat();analyzePre()}
 $('hint').onclick=async()=>{if(mode==='local')me=g.turn();if(busy||g.game_over()||g.turn()!==me||mode==='net')return;busy=true;coach('Eng yaxshi yurishni qidiryapman…',true);aud();
  const fen=g.fen();let P=await (preP&&pre===null?preP:Promise.resolve(pre));if(!P||P.fen!==fen)P=await analyzePre();
- const deep=await search(fen,{depth:14}),m=uci2(new Chess(fen),deep.best)||P.mv;busy=false;if(!m){coach('Yurish topilmadi.');return}
- hintSq=[m.from,m.to];draw();const t=await threat(fen,me);
- coach(`<b>Maslahat: ${esc(m.san)} (${m.from} → ${m.to})</b>${esc(explain(fen,m))}\n<span class="small">${esc(t)}</span>`)};
+ const deep=await search(fen,{depth:14}),m=uci2(new Chess(fen),deep.best)||P.mv;if(!m){busy=false;coach('Yurish topilmadi.');return}
+ hintSq=[m.from,m.to];arrows=[{from:m.from,to:m.to,c:'g'}];arrows.fen=fen;draw();coach(`<b>Maslahat: ${esc(mvTxt(m))}</b> (yashil strelka)\n<span class="small">Nima uchun — tushuntirish tayyorlanyapti…</span>`);
+ const W=await hintWhy(fen,m,deep.info);busy=false;if(g.fen()!==fen)return;
+ arrows=[{from:m.from,to:m.to,c:'g'}].concat(W.arr);arrows.fen=fen;hintSq=[m.from,m.to];draw();
+ coach(`<b>Maslahat: ${esc(mvTxt(m))}</b> <span class="small">(yashil strelka)</span>\n<b>Nima uchun?</b>\n${W.lines.map(x=>'• '+x).join('\n')}`)};
+window.hwDbg=async f=>{const r=await search(f,{depth:12});const m=uci2(new Chess(f),r.best);const W=await hintWhy(f,m,r.info);return mvTxt(m)+'\n  '+W.lines.join('\n  ').replace(/<[^>]+>/g,'')};
+const PNB={p:'Piyoda',n:'Ot',b:'Fil',r:'Rux',q:'Farzin',k:'Shoh'};
+function mvTxt(m){if(m.flags&&(m.flags.includes('k')||m.flags.includes('q')))return 'Rokirovka';return `${PNB[m.piece]} ${m.from} → ${m.to}`+(m.captured?` (${PN[m.captured]}ni oladi)`:'')}
+function mob(fen,sq,color){try{return new Chess(turnFen(fen,color)).moves({square:sq,verbose:true}).length}catch(e){return 0}}
+async function hintWhy(fen,m,info){const L=[],A=[],me_=m.color,op=opp(me_);
+ const c=new Chess(fen);c.move(m.san);const af=c.fen();
+ if(c.in_checkmate())return {lines:['Bu MOT! O‘yin shu bilan tugaydi.'],arr:[]};
+ // 1) raqibning tahdidi bormidi va bu yurish uni to'xtatadimi
+ if(!new Chess(fen).in_check()){try{
+  const f0=turnFen(fen,op),r0=await search(f0,{depth:9}),T=uci2(new Chess(f0),r0.best),s0=cpFor(r0,f0,op);
+  if(T){const f1=turnFen(af,op);let s1=-99999;if(!new Chess(af).in_check()){const r1=await search(f1,{depth:9});s1=cpFor(r1,f1,op)}
+   const real=s0>9000||s0>120||(T.captured&&T.captured!=='p'&&!defended(f0,T.to,me_));
+   if(real&&s0-s1>90){L.push(`Raqib <span class="hb">${esc(mvTxt(T))}</span> qilmoqchi edi${s0>9000?' — bu <span class="hb">mot</span> bo‘lardi':T.captured?` — ${PN[T.captured]}ingizni yutardi`:''} (qizil strelka). Bu yurish shu xavfni yo‘qotadi.`);A.push({from:T.from,to:T.to,c:'r'})}}
+ }catch(e){}}
+ // 2) yurishning o'z foydasi
+ const ex=explain(fen,m);if(!/pozitsiyani mustahkamlaydi/i.test(ex))L.push(esc(ex));
+ if(m.piece!=='p'&&m.piece!=='k'&&!m.captured){const b0=mob(fen,m.from,me_),b1=mob(af,m.to,me_);if(b1-b0>=3)L.push(`${PNB[m.piece]} faolroq joyga o‘tadi: oldin ${b0} ta, endi ${b1} ta katakka yura oladi.`)}
+ if(m.piece==='r'){const fl=m.to[0];let own=0;for(let r=1;r<=8;r++){const q=c.get(fl+r);if(q&&q.type==='p'&&q.color===me_)own++}if(!own)L.push('Rux o‘z piyodasi yo‘q ochiq ustunga chiqadi — u yerdan raqib tomoniga bostirib kiradi.')}
+ if(m.piece==='p'&&!m.captured&&/[cdef]/.test(m.to[0])&&!/markaz/i.test(ex))L.push('Piyoda markazga zarba beradi va orqasidagi figuralarga yo‘l ochadi.');
+ // 3) reja: keyingi 2 yurish
+ if(info&&info.pv&&info.pv.length>=3){try{const d=new Chess(af),r1=uci2(d,info.pv[1]);if(r1){d.move(r1.san);const f2=d.fen(),m2=uci2(d,info.pv[2]);if(m2){
+   let w2=explain(f2,m2);w2=/pozitsiyani mustahkamlaydi/i.test(w2)?'':' — '+w2.replace(/\.$/,'').replace(/^rokirovka: /i,'').toLowerCase();
+   L.push(`<span class="hb">Reja:</span> raqib odatda <span class="hb">${esc(mvTxt(r1))}</span> deb javob beradi (ko‘k strelka), keyin siz <span class="hb">${esc(mvTxt(m2))}</span>${esc(w2)}.`);A.push({from:r1.from,to:r1.to,c:'b'},{from:m2.from,to:m2.to,c:'g'})}}}catch(e){}}
+ if(info&&info.t==='mate'&&info.v>0)L.push(`<span class="hb">Bu yo‘lda ${info.v} yurishda MOT bor!</span> Shoshilmay davom eting.`);
+ else if(info&&info.t==='cp'){const v=(fen.split(' ')[1]===me_?1:-1)*info.v/100;L.push(`Baho shu yurishdan keyin: <span class="hb">${v>0?'+':''}${v.toFixed(1)}</span> (${v>1?'siz ustunsiz':v<-1?'raqib ustun — ehtiyot bo‘ling':'taxminan teng'}).`)}
+ if(!L.length)L.push('Aniq tahdid yo‘q — bu yurish figuralaringizni yaxshiroq joylashtiradi.');
+ return {lines:L,arr:A}}
 $('thr').onclick=async()=>{if(mode==='local')me=g.turn();if(busy||g.game_over()||g.turn()!==me||mode==='net')return;busy=true;coach('Raqibning rejasini tekshiryapman…',true);const t=await threat(g.fen(),me);busy=false;coach(`<b>Raqib nima qilmoqchi?</b>${esc(t)}`)};
 $('undo').onclick=()=>{if(busy||!g.history().length||mode==='net')return;g.undo();if(mode==='ai'&&g.turn()!==me&&g.history().length)g.undo();delete marks[g.history().length];delete marks[g.history().length+1];sel=null;last=null;hintSq=null;saved=false;draw();stat();coach('Orqaga qaytdik. Endi yaxshiroq yurishni toping.');if(mode!=='ai')return;if(g.turn()!==me)engineFirst();else analyzePre()};
 $('new').onclick=()=>{if(busy)return;if(T.game&&mode==='net'&&room===T.game.room){tShow();return}if(mode==='puz'){nextPuzzle();return}if(mode==='op'){opStart();return}if(mode==='huj'){hjNext();return}if(g.history().length&&!saved)saveGame();if(mode==='net'){if(linked&&role==='guest'){send({t:'newreq'});coach('Yangi partiya so\u2018raldi\u2026')}else if(linked){newNet();coach('Yangi partiya! Ranglar almashdi.');draw();stat()}return}g=new Chess();me=mode==='local'?'w':$('col').value;sel=null;last=null;hintSq=null;saved=false;marks={};ana={};view=null;arrows=[];$('rev').textContent='Partiya tugagach, 3 ta eng katta xatongizni ko‘rsataman.';coach('Omad! Har yurishdan oldin: raqib nima qilmoqchi?');draw();stat();if(mode==='jang')coach('Jang boshlandi! Ustoz jim turadi. Omad!');if(mode!=='ai'&&mode!=='jang')return;if(me==='b')engineFirst();else analyzePre()};
